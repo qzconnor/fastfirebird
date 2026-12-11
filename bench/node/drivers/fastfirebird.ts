@@ -1,6 +1,6 @@
-// Der eigene Treiber. Stand M2: B1 (Verbindung), B2 (vorbereitete Anweisung), B3/B4 in den Modi arrays und
-// objects. Cursor-Modus, Batch, Streams und Pool folgen mit M3, M5 und M6 (HANDOVER.md). Verbindung
-// unverschlüsselt wie das .NET-Gegenstück in B1–B7.
+// Der eigene Treiber. Stand M3: B1 (Verbindung), B2 (vorbereitete Anweisung), B3/B4 in den Modi cursor
+// (for await über Attachment.openCursor), arrays und objects. Batch, Streams und Pool folgen mit M5 und M6
+// (HANDOVER.md). Verbindung unverschlüsselt wie das .NET-Gegenstück in B1–B7.
 
 import { type Attachment, connect, type TransactionOptions, VERSION } from '../../../src/index.ts';
 import { ColumnHasher, checksumOf } from '../checksum.ts';
@@ -41,7 +41,9 @@ function readScenario(id: 'B3' | 'B4', mode: Mode): ScenarioImpl {
     async run() {
       const tx = await att.startTransaction(READ);
       const h = new ColumnHasher(cols);
-      if (mode === 'arrays') {
+      if (mode === 'cursor') {
+        for await (const row of await att.openCursor<unknown[]>(query, [], { transaction: tx, rowMode: 'arrays' })) h.array(row);
+      } else if (mode === 'arrays') {
         const { rows } = await att.query<unknown[]>(query, [], { transaction: tx, rowMode: 'arrays' });
         for (const row of rows) h.array(row);
       } else {
@@ -60,7 +62,7 @@ function readScenario(id: 'B3' | 'B4', mode: Mode): ScenarioImpl {
 export const driver: Driver = {
   name: 'fastfirebird',
   version: VERSION,
-  modes: { B1: ['connect'], B2: ['arrays'], B3: ['arrays', 'objects'], B4: ['arrays'] },
+  modes: { B1: ['connect'], B2: ['arrays'], B3: ['cursor', 'arrays', 'objects'], B4: ['cursor', 'arrays'] },
   create(id: ScenarioId, mode: Mode): ScenarioImpl | { unsupported: string } {
     switch (id) {
       case 'B1': {
@@ -117,11 +119,10 @@ export const driver: Driver = {
 
       case 'B3':
       case 'B4':
-        if (mode === 'cursor') return { unsupported: 'Cursor-Modus folgt mit M3' };
         return readScenario(id, mode);
 
       default:
-        return { unsupported: 'folgt mit späteren Meilensteinen (Stand M2)' };
+        return { unsupported: 'folgt mit späteren Meilensteinen (Stand M3)' };
     }
   },
 };
