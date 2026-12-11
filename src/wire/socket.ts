@@ -3,8 +3,15 @@
 // Empfangene Daten landen in einem wiederverwendeten Puffer. Wartende Empfänger (Parser) werden der Reihe
 // nach bedient: Ein Parser liest ab der aktuellen Position; wirft er NEED_MORE, bleibt alles liegen, bis mehr
 // Daten kommen. Kein Buffer.concat je Paket.
+//
+// Kompression und Verschlüsselung arbeiten auf dem Bytestrom, unabhängig von Paketgrenzen, in derselben
+// Reihenfolge wie fbclient (src/remote/inet.cpp: packet_send, packet_receive; remote.cpp: REMOTE_deflate,
+// REMOTE_inflate): senden = komprimieren, dann verschlüsseln; empfangen = entschlüsseln, dann entpacken.
 
 import { connect as netConnect, type Socket } from 'node:net';
+import { createDeflate, createInflate, type Deflate, type Inflate, constants as zlibConstants } from 'node:zlib';
+import type { WireCipher } from '../crypt/cipher.ts';
+import { ProtocolError } from '../errors.ts';
 import { NEED_MORE, XdrReader } from './xdr-reader.ts';
 
 export type Parser<T> = (r: XdrReader) => T;
@@ -36,6 +43,10 @@ export class WireSocket {
   private readonly reader = new XdrReader();
   private readonly waiters: Waiter[] = [];
   private failure: Error | undefined;
+  private encryptor: WireCipher | undefined;
+  private decryptor: WireCipher | undefined;
+  private deflate: Deflate | undefined;
+  private inflate: Inflate | undefined;
 
   private readonly socket: Socket;
 
@@ -43,7 +54,7 @@ export class WireSocket {
     this.socket = socket;
     this.buf = Buffer.allocUnsafe(64 * 1024);
     socket.setNoDelay(true);
-    socket.on('data', (chunk: Buffer) => this.onData(chunk));
+    socket.on('data', (chunk: Buffer) => this.onRaw(chunk));
     socket.on('error', (err) => this.fail(new ConnectionError(`Verbindungsfehler: ${err.message}`, { cause: err })));
     socket.on('close', () => this.fail(new ConnectionError('Verbindung vom Server geschlossen')));
   }
@@ -73,10 +84,54 @@ export class WireSocket {
     return this.failure !== undefined;
   }
 
-  /** Daten senden. Der Puffer darf danach nicht mehr verändert werden (Node hält ihn ggf. bis zum Abschluss). */
-  send(data: Uint8Array): void {
+  /** Komprimiert die Verbindung (Server hat pflag_compress bestätigt)? */
+  get compressed(): boolean {
+    return this.deflate !== undefined;
+  }
+
+  /**
+   * Daten senden. Der Puffer geht an den Socket über: Er darf danach nicht mehr verändert werden (Node hält ihn ggf.
+   * bis zum Abschluss) und wird bei Verschlüsselung an Ort und Stelle überschrieben.
+   */
+  send(data: Buffer): void {
     if (this.failure) throw this.failure;
-    this.socket.write(data);
+    if (this.deflate) this.deflate.write(data);
+    else this.writeRaw(data);
+  }
+
+  /**
+   * Kompression in beiden Richtungen einschalten (zlib-Strom mit Z_SYNC_FLUSH je Schreibvorgang, wie
+   * REMOTE_deflate). Aufruf direkt nach op_accept* mit pflag_compress, bevor weitere Daten fließen.
+   */
+  startCompression(): void {
+    if (this.deflate) return;
+    this.assertNothingBuffered('Kompression');
+    // Auch der letzte Block (end) nur mit Z_SYNC_FLUSH: nach op_disconnect keine weiteren Bytes (kein Z_FINISH).
+    const deflate = createDeflate({ flush: zlibConstants.Z_SYNC_FLUSH, finishFlush: zlibConstants.Z_SYNC_FLUSH });
+    const inflate = createInflate({ flush: zlibConstants.Z_SYNC_FLUSH });
+    deflate.on('data', (out: Buffer) => {
+      if (this.socket.writable) this.guard(() => this.writeRaw(out));
+    });
+    inflate.on('data', (out: Buffer) => this.onData(out));
+    const onError = (err: Error) => this.abort(new ConnectionError(`Kompression gestört: ${err.message}`, { cause: err }));
+    deflate.on('error', onError);
+    inflate.on('error', onError);
+    this.deflate = deflate;
+    this.inflate = inflate;
+  }
+
+  /**
+   * Ab jetzt empfangene Bytes entschlüsseln. Aufruf direkt nach dem Senden von op_crypt: Die Antwort darauf kommt
+   * schon verschlüsselt (server.cpp: start_crypt).
+   */
+  startDecryption(cipher: WireCipher): void {
+    this.assertNothingBuffered('Verschlüsselung');
+    this.decryptor = cipher;
+  }
+
+  /** Ab jetzt gesendete Bytes verschlüsseln. Aufruf nach der Antwort auf op_crypt (remote.cpp: tryKeyType). */
+  startEncryption(cipher: WireCipher): void {
+    this.encryptor = cipher;
   }
 
   /** Nächstes Paket mit `parse` lesen, sobald genügend Daten da sind. */
@@ -89,10 +144,18 @@ export class WireSocket {
   }
 
   /** Letzte Daten senden und die Verbindung geordnet beenden (socket.end). */
-  end(data?: Uint8Array): void {
+  end(data?: Buffer): void {
     if (this.failure) return;
     this.fail(new ConnectionError('Verbindung geschlossen'));
-    if (data) this.socket.end(data);
+    this.inflate?.destroy();
+    const deflate = this.deflate;
+    if (deflate) {
+      // Erst wenn der Kompressor alles ausgegeben hat (die Daten landen über 'data' im Socket).
+      deflate.once('end', () => this.socket.end());
+      deflate.end(data);
+      return;
+    }
+    if (data) this.socket.end(this.encryptor ? this.encryptor.update(data) : data);
     else this.socket.end();
   }
 
@@ -100,6 +163,42 @@ export class WireSocket {
   close(): void {
     this.fail(new ConnectionError('Verbindung geschlossen'));
     this.socket.destroy();
+    this.deflate?.destroy();
+    this.inflate?.destroy();
+  }
+
+  private writeRaw(data: Buffer): void {
+    this.socket.write(this.encryptor ? this.encryptor.update(data) : data);
+  }
+
+  private onRaw(chunk: Buffer): void {
+    // Nach dem Schließen wartet niemand mehr; der Entpacker ist dann schon beendet.
+    if (this.failure) return;
+    this.guard(() => {
+      const plain = this.decryptor ? this.decryptor.update(chunk) : chunk;
+      if (this.inflate) this.inflate.write(plain);
+      else this.onData(plain);
+    });
+  }
+
+  /** Fehler in Ereignis-Handlern (Chiffre, Kompression) beenden die Verbindung, statt unbehandelt zu bleiben. */
+  private guard(action: () => void): void {
+    try {
+      action();
+    } catch (e) {
+      this.abort(e instanceof Error ? e : new Error(String(e)));
+    }
+  }
+
+  private abort(error: Error): void {
+    this.fail(error);
+    this.socket.destroy();
+    this.deflate?.destroy();
+    this.inflate?.destroy();
+  }
+
+  private assertNothingBuffered(what: string): void {
+    if (this.tail > this.head) throw new ProtocolError(`${what}: unerwartete Daten vom Server vor dem Umschalten`);
   }
 
   private onData(chunk: Buffer): void {
