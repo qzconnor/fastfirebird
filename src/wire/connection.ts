@@ -4,10 +4,12 @@
 
 import { hostname, userInfo } from 'node:os';
 import { type ClientAuthPlugin, type Credentials, createAuthPlugin, isSupportedPlugin } from '../auth/plugins.ts';
+import { chooseCrypt, DEFAULT_WIRE_CRYPT_PLUGINS, type ServerKey, SYMMETRIC_KEY } from '../crypt/cipher.ts';
 import { FirebirdError, isError, ProtocolError } from '../errors.ts';
 import { ConnectUserId, type Dpb } from './clumplets.ts';
 import type { RowFetcher } from './fetch.ts';
 import { protocolOffers, readConnectReply, writeConnect } from './ops/connect.ts';
+import { readServerKeys, writeCrypt } from './ops/crypt.ts';
 import { readAuthReply, writeAttach, writeContAuth, writeInfoDatabase, writeRelease } from './ops/database.ts';
 import { type Response, readResponse } from './ops/response.ts';
 import {
@@ -40,6 +42,7 @@ import {
   isc_dpb_auth_plugin_name,
   isc_dpb_specific_auth_data,
   Op,
+  PFLAG_COMPRESS,
   PROTOCOL_VERSION13,
   PROTOCOL_VERSION14,
   PROTOCOL_VERSION15,
@@ -50,7 +53,7 @@ import {
   PTYPE_MASK,
   WireCrypt,
 } from './protocol.ts';
-import { type Parser, WireSocket } from './socket.ts';
+import { ConnectionError, type Parser, WireSocket } from './socket.ts';
 import type { XdrReader } from './xdr-reader.ts';
 import { XdrWriter } from './xdr-writer.ts';
 
@@ -85,7 +88,20 @@ export interface WireConnectOptions {
   /** Auth-Plugins in gewünschter Reihenfolge. */
   plugins: readonly string[];
   connectTimeout?: number;
+  /** Leitungsverschlüsselung (CNCT_client_crypt); Standard 'enabled' wie fbclient. */
+  wireCrypt?: WireCryptMode;
+  /** Plugins der Leitungsverschlüsselung in gewünschter Reihenfolge; Standard ChaCha64, ChaCha, Arc4. */
+  wireCryptPlugins?: readonly string[];
+  /** zlib-Kompression anbieten (pflag_compress); Standard false. */
+  wireCompression?: boolean;
 }
+
+/**
+ * Wunsch des Clients zur Leitungsverschlüsselung (firebird.conf: WireCrypt). Zusammen mit der Einstellung des
+ * Servers ergibt sich (remote.cpp: wcCompatible): beide 'enabled' oder einer 'required' = verschlüsselt; einer
+ * 'disabled' = unverschlüsselt; 'disabled' gegen 'required' = Verbindung abgelehnt.
+ */
+export type WireCryptMode = 'disabled' | 'enabled' | 'required';
 
 let identity: { osUser: string; host: string } | undefined;
 
@@ -113,6 +129,14 @@ export class WireConnection {
   }
   /** Datenbank-Handle nach Attach/Create. */
   database = -1;
+  /** Plugin der Leitungsverschlüsselung, z. B. "ChaCha64"; undefined = unverschlüsselt. */
+  get wireCryptPlugin(): string | undefined {
+    return this.cryptPlugin;
+  }
+  /** Verbindung mit zlib-Kompression? */
+  get wireCompression(): boolean {
+    return this.socket.compressed;
+  }
 
   private readonly writer = new XdrWriter();
   private plugin: ClientAuthPlugin;
@@ -121,6 +145,9 @@ export class WireConnection {
   private pendingData: Buffer | undefined;
   /** Pluginliste nur beim ersten Mal mitschicken (ClntAuthBlock::firstTime). */
   private firstTime = true;
+  /** Vom Server angebotene Schlüsseltypen und Plugins (rem_port::port_known_server_keys). */
+  private readonly serverKeys: ServerKey[] = [];
+  private cryptPlugin: string | undefined;
 
   private readonly socket: WireSocket;
   private readonly options: WireConnectOptions;
@@ -165,12 +192,12 @@ export class WireConnection {
         .string(CNCT_plugin_name, plugin.name)
         .string(CNCT_plugin_list, plugins.join(', '))
         .specificData(first.data)
-        .int(CNCT_client_crypt, WireCrypt.disabled)
+        .int(CNCT_client_crypt, WireCrypt[options.wireCrypt ?? 'enabled'])
         .string(CNCT_user, osUser)
         .string(CNCT_host, host)
         .flag(CNCT_user_verification);
       const w = new XdrWriter(512);
-      writeConnect(w, options.database, userId.toBuffer(), protocolOffers(OFFERED_VERSIONS));
+      writeConnect(w, options.database, userId.toBuffer(), protocolOffers(OFFERED_VERSIONS, options.wireCompression ?? false));
       socket.send(w.finish());
 
       const reply = await socket.receive(readConnectReply);
@@ -178,6 +205,8 @@ export class WireConnection {
       if (reply.op === Op.response) throw new FirebirdError(reply.response.status);
       if ((reply.version & 0x7fff) < 13)
         throw new ProtocolError(`Server wählt Protokollversion ${reply.version & 0x7fff}, nötig ist mindestens 13`);
+      // Ab hier komprimiert, falls der Server zustimmt (inet.cpp: INET_analyze; server.cpp: accept_connection).
+      if (reply.type & PFLAG_COMPRESS) socket.startCompression();
 
       let pendingData: Buffer | undefined;
       if (reply.op === Op.accept) {
@@ -203,8 +232,10 @@ export class WireConnection {
           pendingData,
         },
       );
+      if (reply.op !== Op.accept) readServerKeys(reply.keys, conn.serverKeys);
       if (reply.op === Op.condAccept) {
-        // Nur mit Leitungsverschlüsselung (Server: ConnectAuth); hier vollständig, auch wenn M1 sie nicht anfordert.
+        // Nur mit Leitungsverschlüsselung (server.cpp: ConnectAuth): Anmeldung vor dem Attach abschließen, dann
+        // op_crypt (interface.cpp: secureAuthentication, authReceiveResponse).
         await conn.continueAuth(conn.plugin.authenticate(reply.data).data);
         conn.pendingData = undefined;
       }
@@ -220,6 +251,15 @@ export class WireConnection {
    * (interface.cpp: authFillParametersBlock); weitere Runden laufen über op_cont_auth.
    */
   async attach(op: typeof Op.attach | typeof Op.create, dpb: Dpb): Promise<void> {
+    // 'required' sichert der Client selbst zu: kein Attach über eine unverschlüsselte Leitung (der Server lehnt ihn
+    // dann ohnehin mit isc_miss_wirecrypt ab, server.cpp: attach_database).
+    if (this.options.wireCrypt === 'required' && !this.cryptPlugin) {
+      throw new ProtocolError(
+        this.authComplete
+          ? `Leitungsverschlüsselung verlangt, aber nicht zustande gekommen (Auth-Plugin ${this.plugin.name}, Verschlüsselung angeboten vom Server: ${this.describeServerKeys()})`
+          : 'Leitungsverschlüsselung verlangt, der Server hat sie nicht vor dem Attach angeboten',
+      );
+    }
     if (!this.authComplete) {
       const result = this.plugin.authenticate(this.pendingData ?? EMPTY);
       this.pendingData = undefined;
@@ -242,8 +282,12 @@ export class WireConnection {
       if (reply.op === Op.response) {
         if (isError(reply.response.status)) throw new FirebirdError(reply.response.status);
         this.authComplete = true;
+        // Schlüssel stehen dann in p_resp_data (REMOTE_check_response mit checkKeys).
+        readServerKeys(reply.response.data, this.serverKeys);
+        await this.startCrypt();
         return reply.response;
       }
+      readServerKeys(reply.keys, this.serverKeys);
       if (reply.name && reply.name !== this.plugin.name) {
         if (!this.options.plugins.includes(reply.name)) {
           throw new ProtocolError(`Server verlangt das Auth-Plugin ${reply.name}, angeboten waren ${this.options.plugins.join(', ')}`);
@@ -252,6 +296,38 @@ export class WireConnection {
       }
       this.sendContAuth(this.plugin.authenticate(reply.data).data);
     }
+  }
+
+  /**
+   * Verschlüsselung starten, sobald die Anmeldung einen Sitzungsschlüssel geliefert hat und der Server ein
+   * passendes Plugin anbietet (remote.cpp: tryNewKey, tryKeyType): op_crypt geht unverschlüsselt hinaus, die
+   * Antwort kommt schon verschlüsselt, danach wird auch gesendet verschlüsselt.
+   */
+  private async startCrypt(): Promise<void> {
+    if (this.cryptPlugin || this.options.wireCrypt === 'disabled') return;
+    const sessionKey = this.plugin.sessionKey;
+    if (!sessionKey || this.serverKeys.length === 0) return;
+    const choice = chooseCrypt(this.serverKeys, SYMMETRIC_KEY, sessionKey, this.options.wireCryptPlugins ?? DEFAULT_WIRE_CRYPT_PLUGINS);
+    if (!choice) return;
+    this.send((w) => writeCrypt(w, choice.plugin, choice.keyType));
+    this.socket.startDecryption(choice.decrypt);
+    let response: Response;
+    try {
+      response = await this.socket.receive(readResponse);
+    } catch (e) {
+      // Bei Fehlern trennt der Server ohne Antwort (server.cpp: start_crypt).
+      if (e instanceof ConnectionError)
+        throw new ConnectionError(`Server hat die Verschlüsselung mit ${choice.plugin} abgelehnt`, { cause: e });
+      throw e;
+    }
+    if (isError(response.status)) throw new FirebirdError(response.status);
+    this.socket.startEncryption(choice.encrypt);
+    this.cryptPlugin = choice.plugin;
+  }
+
+  private describeServerKeys(): string {
+    if (this.serverKeys.length === 0) return 'nichts';
+    return this.serverKeys.map((k) => `${k.type}: ${k.plugins.join(' ')}`).join('; ');
   }
 
   private sendContAuth(data: Buffer): void {

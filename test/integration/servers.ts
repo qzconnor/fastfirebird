@@ -2,9 +2,9 @@
 // mit FFB_REQUIRE_SERVERS=1 schlagen die Tests stattdessen fehl.
 
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { connect as netConnect } from 'node:net';
 import { join } from 'node:path';
+import { connect } from '../../src/index.ts';
 
 export interface TestServer {
   name: string;
@@ -14,12 +14,18 @@ export interface TestServer {
   user: string;
   password: string;
   version: number;
+  /** Server mit Werkseinstellungen (firebird.conf unverändert); nur für eigene Tests, nicht für alle Suiten. */
+  stock?: boolean;
 }
 
 const raw = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'servers.json'), 'utf8'));
-export const SERVERS: TestServer[] = Object.entries(raw)
+const ALL: TestServer[] = Object.entries(raw)
   .filter(([name]) => !name.startsWith('$'))
   .map(([name, s]) => ({ name, ...(s as Omit<TestServer, 'name'>) }));
+/** Server, gegen die alle Suiten laufen (FB 3, 4, 5). */
+export const SERVERS: TestServer[] = ALL.filter((s) => !s.stock);
+/** Server mit Werkseinstellungen (M4: WireCrypt = Required). */
+export const STOCK_SERVERS: TestServer[] = ALL.filter((s) => s.stock);
 
 function reachable(host: string, port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -34,11 +40,11 @@ function reachable(host: string, port: number): Promise<boolean> {
   });
 }
 
-const up = await Promise.all(SERVERS.map((s) => reachable(s.host, s.port)));
-export const AVAILABLE = new Set(SERVERS.filter((_, i) => up[i]).map((s) => s.name));
+const up = await Promise.all(ALL.map((s) => reachable(s.host, s.port)));
+export const AVAILABLE = new Set(ALL.filter((_, i) => up[i]).map((s) => s.name));
 
-if (AVAILABLE.size < SERVERS.length) {
-  const missing = SERVERS.filter((s) => !AVAILABLE.has(s.name)).map((s) => s.name);
+if (AVAILABLE.size < ALL.length) {
+  const missing = ALL.filter((s) => !AVAILABLE.has(s.name)).map((s) => s.name);
   if (process.env.FFB_REQUIRE_SERVERS === '1') throw new Error(`Testserver nicht erreichbar: ${missing.join(', ')} (npm run db:up)`);
   console.warn(`Testserver nicht erreichbar, Tests übersprungen: ${missing.join(', ')} (npm run db:up)`);
 }
@@ -48,24 +54,29 @@ export function scratchDatabase(s: TestServer, tag: string): string {
   return s.database.replace(/[^/]+$/, `ffb_${tag}_${process.pid}_${Date.now()}.fdb`);
 }
 
-/**
- * Benutzer für Legacy_Auth anlegen (nur fb3/fb4, siehe docker-compose.yml). Unser Treiber kann vor M2 noch kein
- * SQL, deshalb über node-firebird (Dev-Abhängigkeit der Benchmarks).
- */
+/** Benutzer für Legacy_Auth (nur fb3/fb4, siehe docker-compose.yml). */
 export const LEGACY_USER = { user: 'FFB_LEGACY', password: 'legacy12' };
 
-export function ensureLegacyUser(s: TestServer): Promise<void> {
-  // biome-ignore lint/suspicious/noExplicitAny: node-firebird ohne Typen
-  const Firebird: any = createRequire(import.meta.url)('node-firebird');
-  const sql = `CREATE OR ALTER USER ${LEGACY_USER.user} PASSWORD '${LEGACY_USER.password}' USING PLUGIN Legacy_UserManager`;
-  return new Promise((resolve, reject) => {
-    Firebird.attach(
-      { host: s.host, port: s.port, database: s.database, user: s.user, password: s.password },
-      // biome-ignore lint/suspicious/noExplicitAny: siehe oben
-      (err: Error | null, db: any) => {
-        if (err) return reject(err);
-        db.query(sql, [], (e: Error | null) => db.detach(() => (e ? reject(e) : resolve())));
-      },
-    );
-  });
+/**
+ * Legt den Legacy-Benutzer an, falls er fehlt. Mehrere Testdateien laufen parallel; legt eine andere ihn gleichzeitig
+ * an, scheitert CREATE USER hier, der Benutzer ist danach aber da.
+ */
+export async function ensureLegacyUser(s: TestServer): Promise<void> {
+  const att = await connect({ host: s.host, port: s.port, database: s.database, user: s.user, password: s.password });
+  const exists = async () =>
+    (
+      await att.query(`SELECT COUNT(*) AS N FROM SEC$USERS WHERE SEC$USER_NAME = ? AND SEC$PLUGIN = 'Legacy_UserManager'`, [
+        LEGACY_USER.user,
+      ])
+    ).rows[0].N !== 0;
+  try {
+    if (await exists()) return;
+    try {
+      await att.query(`CREATE USER ${LEGACY_USER.user} PASSWORD '${LEGACY_USER.password}' USING PLUGIN Legacy_UserManager`);
+    } catch (e) {
+      if (!(await exists())) throw e;
+    }
+  } finally {
+    await att.detach();
+  }
 }

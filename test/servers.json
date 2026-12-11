@@ -1,5 +1,5 @@
 {
-  "$comment": "Testserver aus docker-compose.yml. Gemeinsam genutzt von Integrations-, Oracle-Tests (Node) und dem Oracle-Modus von bench/dotnet.",
+  "$comment": "Testserver aus docker-compose.yml. Gemeinsam genutzt von Integrations-, Oracle-Tests (Node) und dem Oracle-Modus von bench/dotnet. Einträge mit stock = true (Werkseinstellungen) nutzen nur eigene Tests.",
   "fb3": {
     "host": "localhost",
     "port": 3053,
@@ -23,5 +23,14 @@
     "user": "SYSDBA",
     "password": "masterkey",
     "version": 5
+  },
+  "fb5stock": {
+    "host": "localhost",
+    "port": 3056,
+    "database": "/var/lib/firebird/data/test.fdb",
+    "user": "SYSDBA",
+    "password": "masterkey",
+    "version": 5,
+    "stock": true
   }
 }

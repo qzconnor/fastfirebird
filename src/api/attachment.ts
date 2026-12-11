@@ -3,7 +3,7 @@
 import { normalizeLogin } from '../auth/login.ts';
 import { DEFAULT_AUTH_PLUGINS } from '../auth/plugins.ts';
 import { Dpb } from '../wire/clumplets.ts';
-import { WireConnection } from '../wire/connection.ts';
+import { WireConnection, type WireCryptMode } from '../wire/connection.ts';
 import { continuationItems, DescriptionBuilder, PREPARE_INFO_ITEMS } from '../wire/describe.ts';
 import { parseInfo, parseStringList } from '../wire/info.ts';
 import type { ValueOptions } from '../wire/message.ts';
@@ -58,6 +58,16 @@ export interface ConnectOptions {
   authPlugins?: readonly string[];
   /** Zeit für den TCP-Verbindungsaufbau in ms; Standard ohne Grenze. */
   connectTimeout?: number;
+  /**
+   * Leitungsverschlüsselung wie WireCrypt in firebird.conf; Standard 'enabled' (verschlüsselt, wenn der Server es
+   * erlaubt). 'required' verbindet nur verschlüsselt, 'disabled' nie (scheitert an Servern mit WireCrypt = Required,
+   * der Voreinstellung von Firebird).
+   */
+  wireCrypt?: WireCryptMode;
+  /** Plugins der Leitungsverschlüsselung in gewünschter Reihenfolge; Standard ChaCha64, ChaCha, Arc4 (FB 3 kann nur Arc4). */
+  wireCryptPlugins?: readonly string[];
+  /** zlib-Kompression der Leitung (WireCompression); Standard false. */
+  wireCompression?: boolean;
   /** Darstellung der Werte in Ergebniszeilen (Standard siehe DEFAULT_VALUE_OPTIONS). */
   values?: Partial<ValueOptions>;
   /**
@@ -117,6 +127,9 @@ async function open(o: ConnectOptions, op: typeof Op.attach | typeof Op.create, 
     credentials,
     plugins: o.authPlugins ?? DEFAULT_AUTH_PLUGINS,
     connectTimeout: o.connectTimeout,
+    wireCrypt: o.wireCrypt,
+    wireCryptPlugins: o.wireCryptPlugins,
+    wireCompression: o.wireCompression,
   });
   try {
     const dpb = baseDpb(o, user);
@@ -173,6 +186,16 @@ export class Attachment {
   /** Auth-Plugin der Anmeldung, z. B. "Srp256". */
   get authPlugin(): string {
     return this.wire.authPlugin;
+  }
+
+  /** Plugin der Leitungsverschlüsselung, z. B. "ChaCha64"; undefined = unverschlüsselt. */
+  get wireCryptPlugin(): string | undefined {
+    return this.wire.wireCryptPlugin;
+  }
+
+  /** Läuft die Verbindung mit zlib-Kompression? */
+  get wireCompression(): boolean {
+    return this.wire.wireCompression;
   }
 
   get closed(): boolean {

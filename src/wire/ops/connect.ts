@@ -2,7 +2,7 @@
 // (src/remote/protocol.cpp: xdr_protocol; src/remote/inet.cpp: INET_analyze; src/remote/server/server.cpp: accept_connection).
 
 import { ProtocolError } from '../../errors.ts';
-import { ARCH_GENERIC, CONNECT_VERSION3, MAX_OFFERED_VERSIONS, Op, PTYPE_LAZY_SEND } from '../protocol.ts';
+import { ARCH_GENERIC, CONNECT_VERSION3, MAX_OFFERED_VERSIONS, Op, PFLAG_COMPRESS, PTYPE_LAZY_SEND } from '../protocol.ts';
 import type { XdrReader } from '../xdr-reader.ts';
 import type { XdrWriter } from '../xdr-writer.ts';
 import { type Response, readOperation, readResponseBody } from './response.ts';
@@ -15,11 +15,14 @@ export interface ProtocolOffer {
 
 /**
  * Angebotene Protokollversionen, höhere Version mit höherem Gewicht (wie inet.cpp: protocols_to_try,
- * Gewicht 2 * Rang). Der Server nimmt die passende Version mit dem höchsten Gewicht.
+ * Gewicht 2 * Rang). Der Server nimmt die passende Version mit dem höchsten Gewicht. Mit `compress` bittet der
+ * Client um zlib-Kompression (pflag_compress in max_type, ab Protokoll 13); der Server stimmt dann immer zu
+ * (server.cpp: accept_connection).
  */
-export function protocolOffers(versions: number[]): ProtocolOffer[] {
+export function protocolOffers(versions: number[], compress = false): ProtocolOffer[] {
   if (versions.length > MAX_OFFERED_VERSIONS) throw new RangeError(`höchstens ${MAX_OFFERED_VERSIONS} Protokollversionen`);
-  return versions.map((version, i) => ({ version, maxType: PTYPE_LAZY_SEND, weight: (i + 1) * 2 }));
+  const maxType = PTYPE_LAZY_SEND | (compress ? PFLAG_COMPRESS : 0);
+  return versions.map((version, i) => ({ version, maxType, weight: (i + 1) * 2 }));
 }
 
 export function writeConnect(w: XdrWriter, file: string, userId: Uint8Array, offers: ProtocolOffer[]): void {

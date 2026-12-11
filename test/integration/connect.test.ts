@@ -52,7 +52,9 @@ for (const s of SERVERS) {
     });
 
     it('meldet einen unbekannten Benutzer als isc_login', async () => {
-      await expectFirebirdError(connect({ ...base, user: 'GIBT_ES_NICHT' }), 'login');
+      // Eindeutiger Name je Lauf: Nach jeder vierten Fehlanmeldung desselben Namens innerhalb von 8 s wartet der
+      // Server 8 s (server.cpp: FailedLogins, loginFail); bei schnell wiederholten Testläufen liefe der Test sonst ab.
+      await expectFirebirdError(connect({ ...base, user: `GIBT_ES_NICHT_${process.pid}_${Date.now() % 100000}` }), 'login');
     });
 
     it('meldet eine fehlende Datenbank mit Pfad', async () => {

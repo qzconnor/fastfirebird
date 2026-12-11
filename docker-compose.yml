@@ -1,7 +1,7 @@
 # Firebird-Server für Tests (FB 3, 4, 5) und Benchmarks (nur FB 5).
 # Versionen und Konfiguration: siehe HANDOVER.md, Abschnitt "Festlegungen".
 #
-# Ports:   fb3 -> 3053, fb4 -> 3054, fb5 -> 3055
+# Ports:   fb3 -> 3053, fb4 -> 3054, fb5 -> 3055, fb5-stock -> 3056
 # Login:   SYSDBA / masterkey
 # Test-DB: /var/lib/firebird/data/test.fdb (alle Versionen)
 # Bench-DB: /var/lib/firebird/data/bench.fdb (nur fb5, angelegt von bench/setup/data.ts)
@@ -64,7 +64,22 @@ services:
     volumes:
       - fb5-data:/var/lib/firebird/data
 
+  # FB 5 mit Werkseinstellungen (u. a. WireCrypt = Required, AuthServer = Srp256): der Treiber muss ohne Anpassung
+  # der firebird.conf funktionieren (M4). Nur für test/integration/crypt.test.ts, nicht für die Benchmarks.
+  fb5-stock:
+    <<: *firebird
+    image: firebirdsql/firebird:5.0.4
+    ports: ["3056:3050"]
+    environment:
+      FIREBIRD_ROOT_PASSWORD: masterkey
+      FIREBIRD_DATABASE: test.fdb
+      FIREBIRD_DATABASE_DEFAULT_CHARSET: UTF8
+      TZ: UTC
+    volumes:
+      - fb5-stock-data:/var/lib/firebird/data
+
 volumes:
   fb3-data:
   fb4-data:
   fb5-data:
+  fb5-stock-data:
