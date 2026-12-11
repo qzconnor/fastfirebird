@@ -1,0 +1,758 @@
+{
+  "server": "fb5",
+  "engineVersion": "5.0.4",
+  "client": "FirebirdSql.Data.FirebirdClient 10.3.4.0",
+  "results": [
+    {
+      "id": "smallint-integer-limits",
+      "columns": [
+        "S_MIN",
+        "S_MAX",
+        "I_MIN",
+        "I_MAX",
+        "I_ZERO"
+      ],
+      "rows": [
+        [
+          -32768,
+          32767,
+          -2147483648,
+          2147483647,
+          0
+        ]
+      ],
+      "dotnetTypes": [
+        "SMALLINT",
+        "SMALLINT",
+        "INTEGER",
+        "INTEGER",
+        "INTEGER"
+      ]
+    },
+    {
+      "id": "bigint-limits",
+      "columns": [
+        "B_MIN",
+        "B_MAX",
+        "B_JS_MAX",
+        "B_JS_MAX_PLUS1",
+        "B_JS_MIN_MINUS2"
+      ],
+      "rows": [
+        [
+          "-9223372036854775808",
+          "9223372036854775807",
+          "9007199254740991",
+          "9007199254740992",
+          "-9007199254740993"
+        ]
+      ],
+      "dotnetTypes": [
+        "BIGINT",
+        "BIGINT",
+        "BIGINT",
+        "BIGINT",
+        "BIGINT"
+      ]
+    },
+    {
+      "id": "nulls-all-types",
+      "columns": [
+        "N_SMALLINT",
+        "N_INTEGER",
+        "N_BIGINT",
+        "N_FLOAT",
+        "N_DOUBLE",
+        "N_NUMERIC",
+        "N_VARCHAR",
+        "N_CHAR",
+        "N_BOOLEAN",
+        "N_DATE",
+        "N_TIME",
+        "N_TIMESTAMP",
+        "N_BLOB_TEXT",
+        "N_BLOB_BIN"
+      ],
+      "rows": [
+        [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      ],
+      "dotnetTypes": [
+        "SMALLINT",
+        "INTEGER",
+        "BIGINT",
+        "FLOAT",
+        "DOUBLE PRECISION",
+        "NUMERIC",
+        "VARCHAR",
+        "CHAR",
+        "BOOLEAN",
+        "DATE",
+        "TIME",
+        "TIMESTAMP",
+        "BLOB SUB_TYPE 1",
+        "BLOB"
+      ]
+    },
+    {
+      "id": "float-double",
+      "columns": [
+        "F_PI",
+        "F_NEG",
+        "D_TENTH",
+        "D_THIRD",
+        "D_MAX",
+        "D_NEG_ZERO"
+      ],
+      "rows": [
+        [
+          "0x4048f5c3",
+          "0xbfc00000",
+          "0x3fb999999999999a",
+          "0x3fd5555555555555",
+          "0x7fefffffffffffff",
+          "0x8000000000000000"
+        ]
+      ],
+      "dotnetTypes": [
+        "FLOAT",
+        "FLOAT",
+        "DOUBLE PRECISION",
+        "DOUBLE PRECISION",
+        "DOUBLE PRECISION",
+        "DOUBLE PRECISION"
+      ]
+    },
+    {
+      "id": "double-min-normal",
+      "columns": [
+        "D_MIN_NORMAL"
+      ],
+      "rows": [
+        [
+          "0x0010000000000000"
+        ]
+      ],
+      "dotnetTypes": [
+        "DOUBLE PRECISION"
+      ]
+    },
+    {
+      "id": "numeric-decimal",
+      "columns": [
+        "N_NEG_SMALL",
+        "N_INT32",
+        "N_DEC",
+        "N_BIG",
+        "N_INT64_MIN",
+        "N_SMALLINT",
+        "N_SCALE0",
+        "N_ZERO"
+      ],
+      "rows": [
+        [
+          "-0.0500",
+          "12345.67",
+          "-12345.67",
+          "999999999999999.999",
+          "-922337203685477.5808",
+          "1.5",
+          "-7",
+          "0.0000"
+        ]
+      ],
+      "dotnetTypes": [
+        "NUMERIC",
+        "NUMERIC",
+        "DECIMAL",
+        "NUMERIC",
+        "NUMERIC",
+        "NUMERIC",
+        "NUMERIC",
+        "NUMERIC"
+      ]
+    },
+    {
+      "id": "strings-basic",
+      "columns": [
+        "S_EMPTY",
+        "S_ASCII",
+        "S_UMLAUT_EURO",
+        "S_EMOJI",
+        "S_COMBINING",
+        "C_PADDED",
+        "C_UTF8_PADDED",
+        "C_EMPTY",
+        "V_SHORT"
+      ],
+      "rows": [
+        [
+          "",
+          "abc",
+          "äöü€",
+          "\uD83D\uDE00\uD83D\uDE80",
+          "é",
+          "x    ",
+          "ä  ",
+          "  ",
+          "abc"
+        ]
+      ],
+      "dotnetTypes": [
+        "CHAR",
+        "CHAR",
+        "CHAR",
+        "CHAR",
+        "CHAR",
+        "CHAR",
+        "CHAR",
+        "CHAR",
+        "VARCHAR"
+      ]
+    },
+    {
+      "id": "strings-charsets",
+      "columns": [
+        "S_WIN1252",
+        "S_LATIN1",
+        "S_WIN1251",
+        "C_ASCII",
+        "V_NONE",
+        "C_FSS"
+      ],
+      "rows": [
+        [
+          "Grüße 5€ „x“",
+          "Grüße",
+          "Привет",
+          "abc  ",
+          "abc",
+          "Ж "
+        ]
+      ],
+      "dotnetTypes": [
+        "VARCHAR",
+        "VARCHAR",
+        "VARCHAR",
+        "CHAR",
+        "VARCHAR",
+        "CHAR"
+      ]
+    },
+    {
+      "id": "octets",
+      "columns": [
+        "O_VARCHAR",
+        "O_CHAR_PADDED",
+        "O_EMPTY"
+      ],
+      "rows": [
+        [
+          "00ff10ab",
+          "dead0000",
+          ""
+        ]
+      ],
+      "dotnetTypes": [
+        "VARCHAR",
+        "CHAR",
+        "VARCHAR"
+      ]
+    },
+    {
+      "id": "string-max-utf8",
+      "columns": [
+        "V_MAX_UTF8"
+      ],
+      "rows": [
+        [
+          "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+        ]
+      ],
+      "dotnetTypes": [
+        "VARCHAR"
+      ]
+    },
+    {
+      "id": "string-max-win1252",
+      "columns": [
+        "V_MAX_WIN1252"
+      ],
+      "rows": [
+        [
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ]
+      ],
+      "dotnetTypes": [
+        "VARCHAR"
+      ]
+    },
+    {
+      "id": "boolean",
+      "columns": [
+        "B_TRUE",
+        "B_FALSE",
+        "B_NULL"
+      ],
+      "rows": [
+        [
+          true,
+          false,
+          null
+        ]
+      ],
+      "dotnetTypes": [
+        "BOOLEAN",
+        "BOOLEAN",
+        "BOOLEAN"
+      ]
+    },
+    {
+      "id": "dates",
+      "columns": [
+        "D_MIN",
+        "D_MAX",
+        "D_MJD_ZERO",
+        "D_EPOCH",
+        "D_LEAP",
+        "D_OLD"
+      ],
+      "rows": [
+        [
+          "0001-01-01",
+          "9999-12-31",
+          "1858-11-17",
+          "1970-01-01",
+          "2024-02-29",
+          "1600-03-01"
+        ]
+      ],
+      "dotnetTypes": [
+        "DATE",
+        "DATE",
+        "DATE",
+        "DATE",
+        "DATE",
+        "DATE"
+      ]
+    },
+    {
+      "id": "times",
+      "columns": [
+        "T_MIDNIGHT",
+        "T_MAX",
+        "T_FRAC",
+        "T_TICK"
+      ],
+      "rows": [
+        [
+          "00:00:00.0000",
+          "23:59:59.9999",
+          "12:34:56.1234",
+          "00:00:00.0001"
+        ]
+      ],
+      "dotnetTypes": [
+        "TIME",
+        "TIME",
+        "TIME",
+        "TIME"
+      ]
+    },
+    {
+      "id": "timestamps",
+      "columns": [
+        "TS_MIN",
+        "TS_MAX",
+        "TS_PRE_EPOCH",
+        "TS_DST_GAP_EU",
+        "TS_DST_OVERLAP_EU",
+        "TS_FRAC"
+      ],
+      "rows": [
+        [
+          "0001-01-01T00:00:00.0000",
+          "9999-12-31T23:59:59.9999",
+          "1969-12-31T23:59:59.9999",
+          "2024-03-31T02:30:00.0000",
+          "2024-10-27T02:30:00.0000",
+          "2000-01-01T12:00:00.0500"
+        ]
+      ],
+      "dotnetTypes": [
+        "TIMESTAMP",
+        "TIMESTAMP",
+        "TIMESTAMP",
+        "TIMESTAMP",
+        "TIMESTAMP",
+        "TIMESTAMP"
+      ]
+    },
+    {
+      "id": "blobs",
+      "columns": [
+        "BL_TEXT",
+        "BL_BINARY",
+        "BL_EMPTY"
+      ],
+      "rows": [
+        [
+          "Text-BLOB mit Umlauten äöü und \uD83D\uDE00",
+          "deadbeef00",
+          ""
+        ]
+      ],
+      "dotnetTypes": [
+        "BLOB SUB_TYPE 1",
+        "BLOB",
+        "BLOB SUB_TYPE 1"
+      ]
+    },
+    {
+      "id": "multi-row",
+      "columns": [
+        "ID",
+        "S",
+        "N"
+      ],
+      "rows": [
+        [
+          1,
+          "a",
+          null
+        ],
+        [
+          2,
+          "bb",
+          5
+        ],
+        [
+          3,
+          "",
+          -5
+        ]
+      ],
+      "dotnetTypes": [
+        "INTEGER",
+        "VARCHAR",
+        "INTEGER"
+      ]
+    },
+    {
+      "id": "system-metadata",
+      "columns": [
+        "RDB$RELATION_NAME",
+        "RDB$SYSTEM_FLAG"
+      ],
+      "rows": [
+        [
+          "MON$ATTACHMENTS                                                ",
+          1
+        ],
+        [
+          "MON$CALL_STACK                                                 ",
+          1
+        ],
+        [
+          "MON$COMPILED_STATEMENTS                                        ",
+          1
+        ]
+      ],
+      "dotnetTypes": [
+        "CHAR",
+        "SMALLINT"
+      ]
+    },
+    {
+      "id": "expressions",
+      "columns": [
+        "INT_DIV",
+        "NUM_DIV",
+        "DBL_DIV",
+        "LEN_EMOJI",
+        "OCTETS_EMOJI"
+      ],
+      "rows": [
+        [
+          "3",
+          "3.5",
+          "0x400c000000000000",
+          1,
+          4
+        ]
+      ],
+      "dotnetTypes": [
+        "BIGINT",
+        "DECIMAL",
+        "DOUBLE PRECISION",
+        "INTEGER",
+        "INTEGER"
+      ]
+    },
+    {
+      "id": "int128",
+      "columns": [
+        "I_MAX",
+        "I_MIN",
+        "I_ZERO",
+        "I_NEG1"
+      ],
+      "rows": [
+        [
+          "170141183460469231731687303715884105727",
+          "-170141183460469231731687303715884105728",
+          "0",
+          "-1"
+        ]
+      ],
+      "dotnetTypes": [
+        "INT128",
+        "INT128",
+        "INT128",
+        "INT128"
+      ]
+    },
+    {
+      "id": "numeric-int128",
+      "columns": [
+        "N38_SMALL",
+        "N38_NEG",
+        "N38_28DIGITS"
+      ],
+      "rows": [
+        [
+          "12345.6789",
+          "-0.0001",
+          "1234567890123456789012345.678"
+        ]
+      ],
+      "dotnetTypes": [
+        "NUMERIC",
+        "NUMERIC",
+        "NUMERIC"
+      ]
+    },
+    {
+      "id": "decfloat16",
+      "columns": [
+        "DF_COHORT1",
+        "DF_COHORT2",
+        "DF_NEG_ZERO",
+        "DF_MAX",
+        "DF_TINY",
+        "DF_NEG"
+      ],
+      "rows": [
+        [
+          {
+            "sign": 0,
+            "coeff": "10",
+            "exp": -1
+          },
+          {
+            "sign": 0,
+            "coeff": "100",
+            "exp": -2
+          },
+          {
+            "sign": 1,
+            "coeff": "0",
+            "exp": 0
+          },
+          {
+            "sign": 0,
+            "coeff": "9999999999999999",
+            "exp": 369
+          },
+          {
+            "sign": 0,
+            "coeff": "1",
+            "exp": -398
+          },
+          {
+            "sign": 1,
+            "coeff": "123456",
+            "exp": -3
+          }
+        ]
+      ],
+      "dotnetTypes": [
+        "DECFLOAT",
+        "DECFLOAT",
+        "DECFLOAT",
+        "DECFLOAT",
+        "DECFLOAT",
+        "DECFLOAT"
+      ]
+    },
+    {
+      "id": "decfloat34",
+      "columns": [
+        "DF_FULL",
+        "DF_MAX",
+        "DF_TINY",
+        "DF_ZERO_EXP"
+      ],
+      "rows": [
+        [
+          {
+            "sign": 0,
+            "coeff": "1234567890123456789012345678901234",
+            "exp": 0
+          },
+          {
+            "sign": 0,
+            "coeff": "9999999999999999999999999999999999",
+            "exp": 6111
+          },
+          {
+            "sign": 0,
+            "coeff": "1",
+            "exp": -6176
+          },
+          {
+            "sign": 0,
+            "coeff": "0",
+            "exp": -3
+          }
+        ]
+      ],
+      "dotnetTypes": [
+        "DECFLOAT",
+        "DECFLOAT",
+        "DECFLOAT",
+        "DECFLOAT"
+      ]
+    },
+    {
+      "id": "decfloat-specials",
+      "columns": [
+        "DF16_NAN",
+        "DF16_NEG_INF",
+        "DF34_INF",
+        "DF34_SNAN"
+      ],
+      "rows": [
+        [
+          "NaN",
+          "-Infinity",
+          "Infinity",
+          "sNaN"
+        ]
+      ],
+      "dotnetTypes": [
+        "DECFLOAT",
+        "DECFLOAT",
+        "DECFLOAT",
+        "DECFLOAT"
+      ]
+    },
+    {
+      "id": "timestamp-tz",
+      "columns": [
+        "TSTZ_REGION",
+        "TSTZ_UTC",
+        "TSTZ_OVERLAP"
+      ],
+      "rows": [
+        [
+          {
+            "utc": "2024-03-31T00:30:00.0000",
+            "tz": "Europe/Berlin"
+          },
+          {
+            "utc": "2024-01-01T00:00:00.0000",
+            "tz": "UTC"
+          },
+          {
+            "utc": "2024-10-27T00:30:00.0000",
+            "tz": "Europe/Berlin"
+          }
+        ]
+      ],
+      "dotnetTypes": [
+        "TIMESTAMP WITH TIME ZONE",
+        "TIMESTAMP WITH TIME ZONE",
+        "TIMESTAMP WITH TIME ZONE"
+      ]
+    },
+    {
+      "id": "timestamp-tz-offset",
+      "clientError": "ArgumentOutOfRangeException: operation=60463 (Parameter 'operation')"
+    },
+    {
+      "id": "time-tz",
+      "columns": [
+        "TTZ_REGION",
+        "TTZ_UTC"
+      ],
+      "rows": [
+        [
+          {
+            "utc": "15:00:00.0000",
+            "tz": "America/New_York"
+          },
+          {
+            "utc": "23:59:59.9999",
+            "tz": "UTC"
+          }
+        ]
+      ],
+      "dotnetTypes": [
+        "TIME WITH TIME ZONE",
+        "TIME WITH TIME ZONE"
+      ]
+    },
+    {
+      "id": "time-tz-offset",
+      "clientError": "ArgumentOutOfRangeException: operation=360000000 (Parameter 'operation')"
+    },
+    {
+      "id": "binary-varbinary",
+      "columns": [
+        "VB",
+        "B_PADDED"
+      ],
+      "rows": [
+        [
+          "0102",
+          "010000"
+        ]
+      ],
+      "dotnetTypes": [
+        "VARCHAR",
+        "CHAR"
+      ]
+    },
+    {
+      "id": "error-division-by-zero",
+      "error": {
+        "gdscode": 335544321,
+        "sqlstate": "22000",
+        "message": "arithmetic exception, numeric overflow, or string truncation\r\nInteger divide by zero.  The code attempted to divide an integer value by an integer divisor of zero."
+      }
+    },
+    {
+      "id": "error-unknown-table",
+      "error": {
+        "gdscode": 335544569,
+        "sqlstate": "42000",
+        "message": "Dynamic SQL Error\r\nSQL error code = -204\r\nTable unknown\r\nTABLE_THAT_DOES_NOT_EXIST\r\nAt line 1, column 15"
+      }
+    }
+  ]
+}

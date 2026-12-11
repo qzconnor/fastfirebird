@@ -12,7 +12,7 @@ using FastFirebird.Bench;
 // Modi:
 //   bench  [--quick] [--only B1,B3,...] [--artifacts <dir>]   BenchmarkDotNet-Lauf (Rohzeiten im JSON-Export)
 //   check  [--quick] [--only B1,B3,...]                       jedes Szenario einmal, Prüfsummen ausgeben
-//   oracle --server fb5 [--out <datei>]                       Oracle-Queries ausführen, normalisiertes JSON schreiben
+//   oracle --server fb5 [--out <datei>] [--queries <datei>]   Oracle-Queries ausführen, normalisiertes JSON schreiben
 
 var mode = args.Length > 0 ? args[0] : "help";
 var rest = args.Skip(1).ToArray();
@@ -83,7 +83,7 @@ switch (mode)
     }
 
     case "oracle":
-        return await Oracle.Run(Opt("--server") ?? "fb5", Opt("--out"));
+        return await Oracle.Run(Opt("--server") ?? "fb5", Opt("--out"), Opt("--queries"));
 
     default:
         Console.WriteLine("Aufruf: bench | check | oracle  (siehe Kommentar in Program.cs)");

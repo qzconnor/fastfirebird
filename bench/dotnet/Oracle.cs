@@ -15,7 +15,7 @@ namespace FastFirebird.Bench;
 /// </summary>
 public static class Oracle
 {
-    public static async Task<int> Run(string serverName, string? outPath)
+    public static async Task<int> Run(string serverName, string? outPath, string? queriesPath = null)
     {
         var root = Config.RepoRoot;
         var servers = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "test", "servers.json")))!;
@@ -34,10 +34,13 @@ public static class Oracle
             WireCrypt = FbWireCrypt.Disabled,
         }.ToString();
 
-        var queries = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "test", "oracle", "queries.json")))!["queries"]!.AsArray();
-        await using var conn = new FbConnection(cs);
-        await conn.OpenAsync();
-        var engine = await Scalar(conn, "SELECT RDB$GET_CONTEXT('SYSTEM','ENGINE_VERSION') FROM RDB$DATABASE");
+        var queries = JsonNode.Parse(File.ReadAllText(queriesPath ?? Path.Combine(root, "test", "oracle", "queries.json")))!["queries"]!.AsArray();
+        string? engine;
+        await using (var c = new FbConnection(cs))
+        {
+            await c.OpenAsync();
+            engine = await Scalar(c, "SELECT RDB$GET_CONTEXT('SYSTEM','ENGINE_VERSION') FROM RDB$DATABASE");
+        }
 
         var results = new JsonArray();
         foreach (var q in queries)
@@ -45,8 +48,12 @@ public static class Oracle
             var id = q!["id"]!.GetValue<string>();
             if (q["minVersion"]!.GetValue<int>() > version) continue;
             var entry = new JsonObject { ["id"] = id };
+            // Eigene Verbindung je Query: Nach einem Fehler im .NET-Treiber kann der Protokollstrom
+            // verschoben sein (gesehen bei TIMESTAMP WITH TIME ZONE), dann ist die Verbindung unbrauchbar.
+            var conn = new FbConnection(cs);
             try
             {
+                await conn.OpenAsync();
                 await using var tx = await conn.BeginTransactionAsync(Config.Tx("read"));
                 await using var cmd = new FbCommand(q["sql"]!.GetValue<string>(), conn, tx);
                 await using var r = await cmd.ExecuteReaderAsync();
@@ -85,6 +92,10 @@ public static class Oracle
                 // Fehler im .NET-Treiber selbst (z. B. Wert passt nicht in decimal): kein Referenzwert.
                 entry["clientError"] = $"{e.GetType().Name}: {e.Message}";
             }
+            finally
+            {
+                try { await conn.DisposeAsync(); } catch { /* Verbindung nach Client-Fehler kaputt */ }
+            }
             results.Add(entry);
         }
 
@@ -95,7 +106,8 @@ public static class Oracle
             ["client"] = $"FirebirdSql.Data.FirebirdClient {typeof(FbConnection).Assembly.GetName().Version}",
             ["results"] = results,
         };
-        var json = output.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        // LF wie im Repo (.gitattributes); der Writer nimmt sonst das Zeilenende des Betriebssystems
+        var json = output.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).ReplaceLineEndings("\n");
         if (outPath is null) Console.WriteLine(json);
         else
         {
