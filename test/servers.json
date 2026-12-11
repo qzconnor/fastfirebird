@@ -1,0 +1,27 @@
+{
+  "$comment": "Testserver aus docker-compose.yml. Gemeinsam genutzt von Integrations-, Oracle-Tests (Node) und dem Oracle-Modus von bench/dotnet.",
+  "fb3": {
+    "host": "localhost",
+    "port": 3053,
+    "database": "/var/lib/firebird/data/test.fdb",
+    "user": "SYSDBA",
+    "password": "masterkey",
+    "version": 3
+  },
+  "fb4": {
+    "host": "localhost",
+    "port": 3054,
+    "database": "/var/lib/firebird/data/test.fdb",
+    "user": "SYSDBA",
+    "password": "masterkey",
+    "version": 4
+  },
+  "fb5": {
+    "host": "localhost",
+    "port": 3055,
+    "database": "/var/lib/firebird/data/test.fdb",
+    "user": "SYSDBA",
+    "password": "masterkey",
+    "version": 5
+  }
+}

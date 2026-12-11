@@ -1,0 +1,64 @@
+# Firebird-Server für Tests (FB 3, 4, 5) und Benchmarks (nur FB 5).
+# Versionen und Konfiguration: siehe HANDOVER.md, Abschnitt "Festlegungen".
+#
+# Ports:   fb3 -> 3053, fb4 -> 3054, fb5 -> 3055
+# Login:   SYSDBA / masterkey
+# Test-DB: /var/lib/firebird/data/test.fdb (alle Versionen)
+# Bench-DB: /var/lib/firebird/data/bench.fdb (nur fb5, angelegt von bench/setup/data.ts)
+
+name: fastfirebird
+
+x-firebird: &firebird
+  restart: unless-stopped
+  cpus: 4
+  mem_limit: 4g
+  healthcheck:
+    test: ["CMD-SHELL", "echo 'select 1 from rdb$$database;' | /opt/firebird/bin/isql -q -user SYSDBA -password masterkey localhost:/var/lib/firebird/data/test.fdb > /dev/null"]
+    interval: 2s
+    timeout: 5s
+    retries: 60
+    start_period: 5s
+
+x-firebird-env: &firebird-env
+  FIREBIRD_ROOT_PASSWORD: masterkey
+  FIREBIRD_DATABASE: test.fdb
+  FIREBIRD_DATABASE_DEFAULT_CHARSET: UTF8
+  # Server erlaubt Verschlüsselung, der Client entscheidet (B1–B7: Disabled, B8: Required).
+  FIREBIRD_CONF_WireCrypt: Enabled
+  FIREBIRD_CONF_WireCompression: "false"
+  TZ: UTC
+
+services:
+  fb3:
+    <<: *firebird
+    image: firebirdsql/firebird:3.0.14
+    ports: ["3053:3050"]
+    environment:
+      <<: *firebird-env
+    volumes:
+      - fb3-data:/var/lib/firebird/data
+
+  fb4:
+    <<: *firebird
+    image: firebirdsql/firebird:4.0.7
+    ports: ["3054:3050"]
+    environment:
+      <<: *firebird-env
+    volumes:
+      - fb4-data:/var/lib/firebird/data
+
+  fb5:
+    <<: *firebird
+    image: firebirdsql/firebird:5.0.4
+    ports: ["3055:3050"]
+    environment:
+      <<: *firebird-env
+      # 65536 Seiten x 8 KB = 512 MB: B3- und B4-Tabellen passen vollständig in den Cache.
+      FIREBIRD_CONF_DefaultDbCachePages: "65536"
+    volumes:
+      - fb5-data:/var/lib/firebird/data
+
+volumes:
+  fb3-data:
+  fb4-data:
+  fb5-data:
