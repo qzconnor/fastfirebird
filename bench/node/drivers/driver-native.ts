@@ -113,8 +113,9 @@ export const driver: Driver = {
     try {
       require('node-firebird-native-api');
       return undefined;
-    } catch (e) {
-      return `natives Addon nicht ladbar (${(e as Error).message.split('\n')[0]})`;
+    } catch {
+      // Typisch für WSL ohne build-essential: node-gyp konnte das Addon bei npm ci nicht bauen
+      return 'natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)';
     }
   },
   create(id: ScenarioId, mode: Mode) {
