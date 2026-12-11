@@ -3,17 +3,17 @@
 Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht (kein fbclient, keine nativen Addons).
 Ziel, Regeln und Meilensteine: [HANDOVER.md](HANDOVER.md). Messergebnisse: [BENCHMARKS.md](BENCHMARKS.md).
 
-Stand: Meilenstein M2. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), führt SQL mit Parametern in
-Transaktionen aus und liest alle Datentypen von Firebird 3 bis 5. Das Korrektheits-Oracle stimmt Feld für Feld mit
-dem .NET-Treiber überein. Noch nicht da: Cursor-/Spaltenmodus, Prefetch und Statement-Cache (M3),
-Leitungsverschlüsselung (M4), BLOB-Streams und Batch (M5), Pool (M6).
+Stand: Meilenstein M3. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), führt SQL mit Parametern in
+Transaktionen aus und liest alle Datentypen von Firebird 3 bis 5: als Objekte, Arrays, über Cursor mit Vorausabruf,
+Zeilenansicht ohne Objekt je Zeile oder spaltenweise in Typed Arrays. Das Korrektheits-Oracle stimmt Feld für Feld
+mit dem .NET-Treiber überein. Noch nicht da: Leitungsverschlüsselung (M4), BLOB-Streams und Batch (M5), Pool (M6).
 
 ## Voraussetzungen
 
 - Node 24 (Tests auch auf Node 22), .NET SDK 10, Docker Desktop (unter Windows mit WSL2-Backend)
 - `npm ci`
 
-## Verwendung (Stand M2)
+## Verwendung (Stand M3)
 
 ```ts
 import { connect, FirebirdError } from 'fastfirebird';
@@ -38,6 +38,36 @@ try {
 }
 await db.detach();
 ```
+
+Große Ergebnisse: Cursor mit Vorausabruf und Gegendruck (höchstens `maxBuffered` ungelesene Zeilen, Standard
+2 × `fetchSize`), Zeilenansicht und Spaltenmodus:
+
+```ts
+// Cursor: Zeilen als Objekte oder Arrays, einzeln oder blockweise (cursor.batches(), cursor.nextRows())
+for await (const row of await db.openCursor<unknown[]>('SELECT id, name FROM kunden', [], { rowMode: 'arrays' })) {
+  if (row[0] === 42) break; // break schließt Cursor, Anweisung und eigene Transaktion
+}
+
+// Zeilenansicht: ein Objekt für alle Zeilen, Werte erst beim Zugriff dekodiert
+const reader = await db.openReader('SELECT id, name, geburtstag FROM kunden');
+for await (const row of reader.batches()) {
+  while (row.next()) {
+    const id = row.getNumber(0);
+    const name = row.isNull(1) ? null : row.getString(1);
+    const tag = row.isNull(2) ? null : row.getDate(2); // auch getBigInt, getBoolean, getValue, toArray, toObject
+  }
+}
+
+// Spaltenmodus: je Spalte ein Typed Array (int32, int64, float64, boolean, date/timestamp als ms, string als Bytes)
+const { rowCount, vectors } = await db.queryColumnar('SELECT id, betrag, name FROM buchungen');
+const betrag = vectors[1]; // Float64Vector: betrag.values[i], betrag.isNull(i), betrag.get(i)
+```
+
+Optionen bei `connect`: `statementCache: n` bewahrt je Verbindung bis zu n vorbereitete Anweisungen für `query`,
+`queryColumnar`, `openCursor` und `openReader` auf (LRU nach SQL-Text, Standard 0 = aus). Vorsicht: Vorbereitete
+Anweisungen halten in Firebird Existenzsperren auf ihre Tabellen; `DROP TABLE` über eine andere Verbindung wartet,
+bis sie freigegeben sind (`db.clearStatementCache()`). Vor DDL auf derselben Verbindung leert der Treiber den Cache
+selbst. `codegen: false` schaltet die Zeilendecoder per `new Function` ab (Content-Security-Policy).
 
 Darstellung der Werte (Option `values` bei `connect` oder je Aufruf):
 
