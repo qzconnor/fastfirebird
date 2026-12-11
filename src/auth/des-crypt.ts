@@ -115,7 +115,7 @@ function encryptBlock(block: Bits, keys: Bits[], salt: number): Bits {
 
 function a64toi(c: string): number {
   const i = ITOA64.indexOf(c);
-  return i < 0 ? 0 : i;
+  return Math.max(i, 0); // Zeichen außerhalb des Alphabets zählen als 0 (a64toi ist mit 0 vorbelegt)
 }
 
 /**

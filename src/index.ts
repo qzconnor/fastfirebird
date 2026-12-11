@@ -1,4 +1,5 @@
-// fastfirebird: Firebird-Client für Node.js über das Wire-Protokoll.
-// Der Treiber entsteht ab Meilenstein M1 (siehe HANDOVER.md).
+// fastfirebird: Firebird-Client für Node.js über das Wire-Protokoll (ohne fbclient, ohne native Addons).
 
-export const VERSION = '0.0.0';
+export { Attachment, type ConnectOptions, type CreateDatabaseOptions, connect, createDatabase, VERSION } from './api/attachment.ts';
+export { FirebirdError, gdsCode, ProtocolError, type StatusItem } from './errors.ts';
+export { ConnectionError } from './wire/socket.ts';

@@ -35,6 +35,9 @@ services:
     ports: ["3053:3050"]
     environment:
       <<: *firebird-env
+      # Tests der Auth-Plugins: Srp zuerst (Standard von FB 3; ein Client mit Srp256 muss wechseln) und Legacy_Auth.
+      FIREBIRD_CONF_AuthServer: "Srp, Legacy_Auth"
+      FIREBIRD_CONF_UserManager: "Srp, Legacy_UserManager"
     volumes:
       - fb3-data:/var/lib/firebird/data
 
@@ -44,6 +47,9 @@ services:
     ports: ["3054:3050"]
     environment:
       <<: *firebird-env
+      # Tests der Auth-Plugins: Srp256 (Standard), zusätzlich Srp und Legacy_Auth.
+      FIREBIRD_CONF_AuthServer: "Srp256, Srp, Legacy_Auth"
+      FIREBIRD_CONF_UserManager: "Srp, Legacy_UserManager"
     volumes:
       - fb4-data:/var/lib/firebird/data
 
