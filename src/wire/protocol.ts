@@ -107,6 +107,13 @@ export const CNCT_client_crypt = 11;
 /** Höchstlänge eines Teilstücks von CNCT_specific_data; das erste Byte jedes Stücks ist die Stücknummer (inet.cpp, remote.cpp). */
 export const CNCT_SPECIFIC_DATA_PART = 254;
 
+// --- src/remote/remote.h: Clumplets der Schlüsselliste vom Server ---
+
+export const TAG_KEY_TYPE = 0;
+export const TAG_KEY_PLUGINS = 1;
+export const TAG_KNOWN_PLUGINS = 2;
+export const TAG_PLUGIN_SPECIFIC = 3;
+
 // --- src/common/config/config.h ---
 
 /** Wunsch des Clients zur Leitungsverschlüsselung (config.h: WIRE_CRYPT_*). */
