@@ -1,0 +1,1176 @@
+{
+  "date": "2026-12-11T15:33:29.671Z",
+  "commit": "7e5901e",
+  "dirty": false,
+  "host": "wsl2",
+  "quick": false,
+  "environment": {
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "cpu": "AMD Ryzen 9 7950X 16-Core Processor",
+    "logicalCpus": 32,
+    "memoryGb": 23,
+    "node": "v24.22.1",
+    "dotnetSdk": "10.0.401",
+    "server": "firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen)",
+    "dotnetPacketSize": 32767
+  },
+  "tcpConnectMedianMs": 0.2853355000000022,
+  "scenarios": [
+    {
+      "id": "B1",
+      "title": "Verbindung aufbauen + trennen (ohne Pool)",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "connect",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 100,
+            "cols": []
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 99024896,
+          "stats": {
+            "medianMs": 772.848009,
+            "p95Ms": 780.3309594000001,
+            "minMs": 713.997238,
+            "maxMs": 782.060992,
+            "timesMs": [
+              773.410829,
+              782.060992,
+              745.00845,
+              713.997238,
+              772.848009
+            ],
+            "warmupMs": [
+              813.126337,
+              786.886449
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "connect",
+          "checksum": {
+            "rows": 100,
+            "cols": []
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 102285312,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 1079.1622289999996,
+            "p95Ms": 1094.2104239999999,
+            "minMs": 1019.327507,
+            "maxMs": 1094.499547,
+            "timesMs": [
+              1094.499547,
+              1058.3627119999996,
+              1079.1622289999996,
+              1019.327507,
+              1093.0539319999998
+            ],
+            "warmupMs": [
+              1115.4763130000001,
+              1050.1797210000002
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "connect",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    },
+    {
+      "id": "B2",
+      "title": "SELECT 1 FROM RDB$DATABASE, vorbereitet",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "arrays",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 10000,
+            "cols": [
+              "00002710"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 94494720,
+          "stats": {
+            "medianMs": 7272.09792,
+            "p95Ms": 7341.9816278,
+            "minMs": 6932.572573,
+            "maxMs": 7353.651638,
+            "timesMs": [
+              6932.572573,
+              7295.301587,
+              7353.651638,
+              7272.09792,
+              7132.909295
+            ],
+            "warmupMs": [
+              7043.544118,
+              6924.363711
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 10000,
+            "cols": [
+              "00002710"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 97566720,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 5552.471851,
+            "p95Ms": 5757.614279000002,
+            "minMs": 5528.985810999999,
+            "maxMs": 5798.543281000002,
+            "timesMs": [
+              5552.471851,
+              5798.543281000002,
+              5531.897134999999,
+              5593.898271000002,
+              5528.985810999999
+            ],
+            "warmupMs": [
+              5616.316426,
+              5473.524686999999
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "arrays",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    },
+    {
+      "id": "B3",
+      "title": "1 Mio. Zeilen x 10 gemischte Spalten",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "cursor",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 99229696,
+          "stats": {
+            "medianMs": 3030.914777,
+            "p95Ms": 3046.3771068,
+            "minMs": 3020.616896,
+            "maxMs": 3048.764513,
+            "timesMs": [
+              3030.914777,
+              3048.764513,
+              3036.827482,
+              3030.906003,
+              3020.616896
+            ],
+            "warmupMs": [
+              3786.459847,
+              3193.108477
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 118460416,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 3399.137179999998,
+            "p95Ms": 3455.038077,
+            "minMs": 3241.5458980000003,
+            "maxMs": 3465.3045700000002,
+            "timesMs": [
+              3335.572123,
+              3413.9721050000007,
+              3465.3045700000002,
+              3241.5458980000003,
+              3399.137179999998
+            ],
+            "warmupMs": [
+              3346.819645,
+              3382.22138
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 728166400,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 3467.6675410000007,
+            "p95Ms": 3497.3485644000007,
+            "minMs": 3413.028474999999,
+            "maxMs": 3501.328577,
+            "timesMs": [
+              3501.328577,
+              3467.6675410000007,
+              3429.4402619999983,
+              3413.028474999999,
+              3481.428514000003
+            ],
+            "warmupMs": [
+              3734.890644,
+              3524.693719
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "objects",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 727527424,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 3634.574477,
+            "p95Ms": 3911.7996908,
+            "minMs": 3581.2513949999993,
+            "maxMs": 3973.2362809999995,
+            "timesMs": [
+              3973.2362809999995,
+              3634.574477,
+              3581.2513949999993,
+              3616.6977240000015,
+              3666.0533300000025
+            ],
+            "warmupMs": [
+              4115.73407,
+              4064.1482290000004
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "cursor",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "arrays",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "objects",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    },
+    {
+      "id": "B4",
+      "title": "100.000 Zeilen x 50 Spalten",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "cursor",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "6fbe40e5",
+              "9c3730d6",
+              "83e21cbf",
+              "0d91b503",
+              "5998cd86",
+              "8b0f1bd7",
+              "dd7a8065",
+              "6f48c9c6",
+              "9ad4ef3d",
+              "df2825fe",
+              "c8bc60d8",
+              "c11ae456",
+              "b28faacc",
+              "2e911107",
+              "20d31fde",
+              "c8c6b03a",
+              "e9a9e626",
+              "1ea1e9f6",
+              "842270f7",
+              "17698ae4",
+              "16e3e52b",
+              "cd1834e1",
+              "9871aece",
+              "fa6fb5d4",
+              "9cbc6ec3",
+              "b58c442b",
+              "e5c37e7d",
+              "0615b787",
+              "f5af517d",
+              "1e6491a7",
+              "a365d187",
+              "94166a5b",
+              "df3a021b",
+              "4d0a0b87",
+              "a9866ccf",
+              "3891e5fd",
+              "4f60a886",
+              "b1147361",
+              "cb4e0ee9",
+              "78a2482b",
+              "936441a3",
+              "cceed856",
+              "6d7ed8ab",
+              "951d18b9",
+              "b4f2b6b2",
+              "080a664a",
+              "77308208",
+              "c7266275",
+              "5cfa0435",
+              "0ec6f424"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 99377152,
+          "stats": {
+            "medianMs": 986.093115,
+            "p95Ms": 991.4516404,
+            "minMs": 965.683983,
+            "maxMs": 992.153067,
+            "timesMs": [
+              965.683983,
+              980.615532,
+              992.153067,
+              988.645934,
+              986.093115
+            ],
+            "warmupMs": [
+              1564.046385,
+              994.428735
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "6fbe40e5",
+              "9c3730d6",
+              "83e21cbf",
+              "0d91b503",
+              "5998cd86",
+              "8b0f1bd7",
+              "dd7a8065",
+              "6f48c9c6",
+              "9ad4ef3d",
+              "df2825fe",
+              "c8bc60d8",
+              "c11ae456",
+              "b28faacc",
+              "2e911107",
+              "20d31fde",
+              "c8c6b03a",
+              "e9a9e626",
+              "1ea1e9f6",
+              "842270f7",
+              "17698ae4",
+              "16e3e52b",
+              "cd1834e1",
+              "9871aece",
+              "fa6fb5d4",
+              "9cbc6ec3",
+              "b58c442b",
+              "e5c37e7d",
+              "0615b787",
+              "f5af517d",
+              "1e6491a7",
+              "a365d187",
+              "94166a5b",
+              "df3a021b",
+              "4d0a0b87",
+              "a9866ccf",
+              "3891e5fd",
+              "4f60a886",
+              "b1147361",
+              "cb4e0ee9",
+              "78a2482b",
+              "936441a3",
+              "cceed856",
+              "6d7ed8ab",
+              "951d18b9",
+              "b4f2b6b2",
+              "080a664a",
+              "77308208",
+              "c7266275",
+              "5cfa0435",
+              "0ec6f424"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 134950912,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 825.7880129999994,
+            "p95Ms": 879.6312480000004,
+            "minMs": 793.9304389999998,
+            "maxMs": 882.8903280000004,
+            "timesMs": [
+              816.065315,
+              793.9304389999998,
+              825.7880129999994,
+              866.5949280000004,
+              882.8903280000004
+            ],
+            "warmupMs": [
+              930.91308,
+              891.175166
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "6fbe40e5",
+              "9c3730d6",
+              "83e21cbf",
+              "0d91b503",
+              "5998cd86",
+              "8b0f1bd7",
+              "dd7a8065",
+              "6f48c9c6",
+              "9ad4ef3d",
+              "df2825fe",
+              "c8bc60d8",
+              "c11ae456",
+              "b28faacc",
+              "2e911107",
+              "20d31fde",
+              "c8c6b03a",
+              "e9a9e626",
+              "1ea1e9f6",
+              "842270f7",
+              "17698ae4",
+              "16e3e52b",
+              "cd1834e1",
+              "9871aece",
+              "fa6fb5d4",
+              "9cbc6ec3",
+              "b58c442b",
+              "e5c37e7d",
+              "0615b787",
+              "f5af517d",
+              "1e6491a7",
+              "a365d187",
+              "94166a5b",
+              "df3a021b",
+              "4d0a0b87",
+              "a9866ccf",
+              "3891e5fd",
+              "4f60a886",
+              "b1147361",
+              "cb4e0ee9",
+              "78a2482b",
+              "936441a3",
+              "cceed856",
+              "6d7ed8ab",
+              "951d18b9",
+              "b4f2b6b2",
+              "080a664a",
+              "77308208",
+              "c7266275",
+              "5cfa0435",
+              "0ec6f424"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 445579264,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 974.7286400000003,
+            "p95Ms": 985.6491919999997,
+            "minMs": 890.0387709999995,
+            "maxMs": 986.3812239999997,
+            "timesMs": [
+              982.7210639999998,
+              974.7286400000003,
+              986.3812239999997,
+              922.7805609999996,
+              890.0387709999995
+            ],
+            "warmupMs": [
+              1051.535511,
+              921.3710960000003
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "cursor",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "arrays",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    },
+    {
+      "id": "B5",
+      "title": "100.000 Zeilen einfügen (Batch-API)",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "batch",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "000186a0"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 245030912,
+          "stats": {
+            "medianMs": 9454.135519,
+            "p95Ms": 9510.8933978,
+            "minMs": 9354.889907,
+            "maxMs": 9523.617705,
+            "timesMs": [
+              9454.135519,
+              9523.617705,
+              9447.650487,
+              9354.889907,
+              9459.996169
+            ],
+            "warmupMs": [
+              7173.21117,
+              9454.651562
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "batch",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "000186a0"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 304046080,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 1091.2054219999995,
+            "p95Ms": 1146.6562328000002,
+            "minMs": 1076.0266199999996,
+            "maxMs": 1157.7553580000003,
+            "timesMs": [
+              1091.2054219999995,
+              1102.2597319999995,
+              1076.0266199999996,
+              1078.0955689999992,
+              1157.7553580000003
+            ],
+            "warmupMs": [
+              1180.583141,
+              1070.007561
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "batch",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    },
+    {
+      "id": "B6w",
+      "title": "BLOB 100 MiB schreiben",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "stream",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 104857600,
+            "cols": [
+              "a9bafea7"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 513486848,
+          "stats": {
+            "medianMs": 2701.66306,
+            "p95Ms": 2755.8936204,
+            "minMs": 2584.675434,
+            "maxMs": 2762.747671,
+            "timesMs": [
+              2701.66306,
+              2762.747671,
+              2728.477418,
+              2584.675434,
+              2690.20873
+            ],
+            "warmupMs": [
+              2905.156527,
+              2716.622587
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "stream",
+          "checksum": {
+            "rows": 104857600,
+            "cols": [
+              "a9bafea7"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 259817472,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 2262.637799,
+            "p95Ms": 2312.3549432000004,
+            "minMs": 2103.6238410000005,
+            "maxMs": 2315.9270450000004,
+            "timesMs": [
+              2298.0665360000003,
+              2315.9270450000004,
+              2262.637799,
+              2103.6238410000005,
+              2262.045814000001
+            ],
+            "warmupMs": [
+              2283.588444,
+              2302.215004
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "stream",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    },
+    {
+      "id": "B6r",
+      "title": "BLOB 100 MiB lesen",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "stream",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 104857600,
+            "cols": [
+              "a9bafea7"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 512192512,
+          "stats": {
+            "medianMs": 1216.838814,
+            "p95Ms": 1310.2284656,
+            "minMs": 1203.925283,
+            "maxMs": 1320.857018,
+            "timesMs": [
+              1267.714256,
+              1320.857018,
+              1216.838814,
+              1203.925283,
+              1216.172222
+            ],
+            "warmupMs": [
+              1207.938425,
+              1198.689805
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "stream",
+          "checksum": {
+            "rows": 104857600,
+            "cols": [
+              "a9bafea7"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 257069056,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 717.5864970000002,
+            "p95Ms": 762.0670654000002,
+            "minMs": 698.6078990000005,
+            "maxMs": 765.1503130000001,
+            "timesMs": [
+              717.5864970000002,
+              703.3935960000008,
+              698.6078990000005,
+              765.1503130000001,
+              749.7340750000003
+            ],
+            "warmupMs": [
+              819.6796199999999,
+              724.5405110000002
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "stream",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    },
+    {
+      "id": "B7",
+      "title": "1.000 kleine Queries parallel über Pool (Größe 10)",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "arrays",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 1000,
+            "cols": [
+              "3b8fdbe3"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 103878656,
+          "stats": {
+            "medianMs": 337.651893,
+            "p95Ms": 345.87307799999996,
+            "minMs": 313.556357,
+            "maxMs": 346.862804,
+            "timesMs": [
+              313.556357,
+              337.651893,
+              346.862804,
+              335.584818,
+              341.914174
+            ],
+            "warmupMs": [
+              369.65046,
+              323.308182
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 1000,
+            "cols": [
+              "3b8fdbe3"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 124424192,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 232.457273,
+            "p95Ms": 242.06126739999996,
+            "minMs": 227.23202200000003,
+            "maxMs": 243.92166999999995,
+            "timesMs": [
+              227.23202200000003,
+              234.61965699999996,
+              232.457273,
+              243.92166999999995,
+              231.744148
+            ],
+            "warmupMs": [
+              300.158879,
+              229.79733599999997
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "arrays",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    },
+    {
+      "id": "B8",
+      "title": "B3 mit Wire Encryption (Arc4)",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "cursor",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "Arc4",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 98459648,
+          "stats": {
+            "medianMs": 3536.984291,
+            "p95Ms": 3689.1745242,
+            "minMs": 3504.938078,
+            "maxMs": 3698.431227,
+            "timesMs": [
+              3536.984291,
+              3504.938078,
+              3652.147713,
+              3698.431227,
+              3532.399265
+            ],
+            "warmupMs": [
+              4177.713712,
+              3612.571064
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "Arc4",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 115388416,
+          "stats": {
+            "medianMs": 3617.0192589999997,
+            "p95Ms": 3679.1320183999997,
+            "minMs": 3474.5182719999975,
+            "maxMs": 3692.213516,
+            "timesMs": [
+              3617.0192589999997,
+              3557.340556000001,
+              3626.806027999999,
+              3474.5182719999975,
+              3692.213516
+            ],
+            "warmupMs": [
+              3614.1051580000003,
+              3679.030472
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "cursor",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    }
+  ]
+}
