@@ -2,7 +2,7 @@
 
 ## Ziel
 
-Baue einen **Firebird-Client für Node.js in TypeScript**, der das Firebird-Netzwerkprotokoll direkt über TCP spricht (keine `fbclient`-Bibliothek, keine nativen Addons) und in Benchmarks **gleich schnell oder schneller** ist als der .NET-Treiber `FirebirdSql.Data.FirebirdClient` (aktuelle Version von NuGet).
+Baue einen **Firebird-Client für Node.js in TypeScript**, der das Firebird-Netzwerkprotokoll direkt über TCP spricht (keine `fbclient`-Bibliothek, keine nativen Addons) und in Benchmarks **gleich schnell oder schneller** ist als der .NET-Treiber `FirebirdSql.Data.FirebirdClient` (Version siehe *Festlegungen*).
 
 "Gleich schnell" ist messbar definiert (siehe Abschnitt *Akzeptanzkriterien*). Korrektheit geht immer vor Tempo.
 
@@ -28,10 +28,10 @@ Baue einen **Firebird-Client für Node.js in TypeScript**, der das Firebird-Netz
 
 ## Technische Rahmenbedingungen
 
-- Node.js ≥ 22, getestet auf 22 und 24.
+- Node.js ≥ 22, getestet auf 22 und 24; Benchmarks laufen auf Node 24 (LTS).
 - TypeScript `strict`, Ausgabe ESM + CJS (z. B. via `tsup`), Typdeklarationen inklusive.
 - Tests: `vitest`. Lint/Format: `eslint` + `prettier` oder `biome`.
-- Docker Compose mit `firebirdsql/firebird` in den Versionen 3, 4 und 5, jeweils mit fester CPU-Zuteilung für reproduzierbare Benchmarks.
+- Docker Compose mit `firebirdsql/firebird` in den Versionen 3, 4 und 5 (feste Tags, siehe *Festlegungen*), jeweils mit fester CPU-/RAM-Zuteilung für reproduzierbare Benchmarks.
 
 ### Projektstruktur (Vorschlag)
 
@@ -65,14 +65,49 @@ BENCHMARKS.md
 
 ---
 
+## Festlegungen (Stand 11.12.2026)
+
+Versionen sind festgeschrieben und werden bei jedem Lauf in `BENCHMARKS.md` und im Ergebnis-JSON protokolliert. Ein Versionswechsel ist eine bewusste Änderung mit eigenem Commit und Neumessung beider Seiten.
+
+| Komponente | Version | Bemerkung |
+|---|---|---|
+| Firebird-Server (Docker) | `firebirdsql/firebird:5.0.4` | **einzige** Server-Version für die Benchmarks B1–B8 |
+| | `firebirdsql/firebird:4.0.7`, `:3.0.14` | nur Integrations- und Oracle-Tests |
+| .NET | .NET 10 (LTS), Release-Build | |
+| `FirebirdSql.Data.FirebirdClient` | 10.3.4 | spricht höchstens Protokoll 16 und als Wire Encryption nur Arc4 (NETProvider: `Client/Managed/ProtocolsSupported.cs`, `Client/Managed/FirebirdNetworkHandlingWrapper.cs`) |
+| BenchmarkDotNet | 0.15.8 | |
+| Node.js | 24 (LTS) für Benchmarks, Tests zusätzlich auf 22 | |
+| `node-firebird` | 2.25.0 | Vergleichswert |
+| `node-firebird-driver-native` | 3.7.1 | Vergleichswert; braucht die Firebird-5-Client-Bibliothek (`fbclient.dll` bzw. `libfbclient.so`) auf dem Client-Host |
+
+### Client-Hosts
+
+Die Benchmarks laufen auf **zwei Hosts** gegen denselben Server-Container (Docker Desktop mit WSL2-Backend):
+
+1. **Windows**, direkt auf dem Host.
+2. **Linux in WSL2** (Ubuntu). Eigene Arbeitskopie im Linux-Dateisystem, nicht unter `/mnt/f/...`: Native Module müssen für Linux gebaut werden, und Dateizugriffe über `/mnt` sind langsam. Die Arbeitskopie holt den Stand per `git pull` aus dem Windows-Repo. Node 24, .NET-10-SDK und `libfbclient` werden dort separat installiert.
+
+Jeder Host bekommt eine eigene Ergebnistabelle. Der Netzwerkweg zum Container unterscheidet sich zwischen den Hosts, deshalb misst der Runner je Host zusätzlich die Dauer eines reinen TCP-Verbindungsaufbaus zum Server-Port und gibt sie mit aus. Unterschiede zwischen den Tabellen bei B1, B2 und B7 sind zu erwarten und für sich kein Treiberproblem.
+
+### Server-Konfiguration für die Benchmarks
+
+- Am Server `WireCrypt = Enabled`; der **Client** entscheidet: B1–B7 ohne Verschlüsselung (.NET: `WireCrypt=Disabled`), B8 mit Pflicht-Verschlüsselung (`WireCrypt=Required`). So genügt ein Server-Container.
+- B8 läuft mit **Arc4**, weil der .NET-Treiber nur Arc4 kann; der eigene Treiber bietet in B8 deshalb nur Arc4 an. Zusätzlich gibt es die Info-Zeile **B8c** (Node mit ChaCha) ohne Akzeptanzkriterium.
+- `WireCompression = false`; kein Szenario nutzt Kompression.
+- Page-Cache so groß, dass die Tabellen von B3 und B4 vollständig hineinpassen; vor den Messungen läuft ein Aufwärmdurchgang. Gemessen werden Treiber und Netzwerk, nicht die Platte.
+- Einstellungen über `FIREBIRD_CONF_<Schlüssel>` im Compose-File (vom Image unterstützt). Die wirksame `firebird.conf` landet pro Lauf im Ergebnis-JSON.
+- Alle Benchmark- und Oracle-Prozesse laufen mit `TZ=UTC`.
+
+---
+
 ## Protokoll: was umgesetzt werden muss
 
 Alle Details in den Firebird-Quellen verifizieren.
 
 **Verbindung**
-- `op_connect` mit Liste unterstützter Protokollversionen (mindestens 13 bis zur höchsten, die `protocol.h` für FB 5 nennt). Antwort `op_accept` / `op_accept_data` / `op_cond_accept`.
+- `op_connect` mit Liste unterstützter Protokollversionen: 13 bis 19. Laut `src/remote/protocol.h` im Zweig `v5.0-release` gilt 16 = `PROTOCOL_STMT_TOUT`, 18 = `PROTOCOL_FETCH_SCROLL`, 19 = `PROTOCOL_INLINE_BLOB`; welche Version 5.0.4 tatsächlich annimmt, zeigt `op_accept`. Antwort `op_accept` / `op_accept_data` / `op_cond_accept`.
 - Auth-Plugins: Srp256 (Standard), Srp, Legacy_Auth; Fortsetzung über `op_cont_auth`.
-- `op_crypt`: Wire Encryption mit ChaCha (via `node:crypto`) und Arc4. Prüfen, ob RC4 in der vorhandenen OpenSSL-Version verfügbar ist; sonst eigene kleine Implementierung.
+- `op_crypt`: Wire Encryption mit ChaCha (via `node:crypto`) und Arc4. Geprüft am 11.12.2026: Node 24 (OpenSSL 3.5) hat kein RC4 (`ERR_OSSL_EVP_UNSUPPORTED`), Arc4 braucht also eine eigene Implementierung; `chacha20` ist verfügbar. Arc4 ist für B8 maßgeblich, weil der .NET-Treiber nur Arc4 kann.
 - Wire Compression (zlib) optional, standardmäßig **aus**.
 - `op_attach`, `op_create`, `op_detach`, `op_drop_database`; DPB-Aufbau (Benutzer, Rolle, Zeichensatz, Session-Zeitzone usw.).
 
@@ -138,18 +173,54 @@ Ohne Vergleich ist das Ziel nicht überprüfbar. Darum gilt:
    - `bench/dotnet/`: `FirebirdSql.Data.FirebirdClient` (C#, BenchmarkDotNet)
 2. **Gleiche Bedingungen:** gleicher Server, gleiche Datenbank, gleiche Testdaten (gleicher Seed), gleiche SQL-Texte, gleicher Host, gleiche Server-Konfiguration (Verschlüsselung, Kompression, Page-Cache). SQL-Texte und Szenarioparameter liegen zentral in `bench/scenarios.json` und werden von beiden Suiten gelesen, damit sie nicht auseinanderlaufen.
 3. **Gleiche Arbeit:** Beide Seiten müssen jeden Wert wirklich lesen (z. B. Summe/Prüfsumme über alle Spalten bilden und am Ende ausgeben), damit kein Client durch Weglassen gewinnt. Die Prüfsummen beider Seiten müssen übereinstimmen, sonst ist der Lauf ungültig.
-4. **Ein Befehl für alles:** `npm run bench` startet die Server, erzeugt die Daten, führt erst die .NET-Suite, dann die Node-Suite aus und schreibt eine gemeinsame Tabelle (Szenario | .NET | Node | Verhältnis | Ziel erreicht?) in `BENCHMARKS.md` und als JSON in `bench/results/<datum>-<commit>.json`.
+4. **Ein Befehl für alles:** `npm run bench` startet die Server, erzeugt die Daten, führt erst die .NET-Suite, dann die Node-Suite aus und schreibt eine gemeinsame Tabelle (Szenario | .NET | Node | Verhältnis | Ziel erreicht?) in `BENCHMARKS.md` und als JSON in `bench/results/<datum>-<commit>-<host>.json`. `npm run bench` misst auf dem aktuellen Host; `npm run bench:all` startet von Windows aus zusätzlich den Lauf in der WSL2-Arbeitskopie (über `wsl.exe`).
 5. **Zusätzliche Vergleichswerte:** Die Node-Suite misst dieselben Szenarien auch mit `node-firebird` (reines JS) und `node-firebird-driver-native` (fbclient), soweit diese das Szenario unterstützen. So ist sichtbar, wo der neue Treiber gegenüber bestehenden Node-Treibern steht.
 6. **Vor jedem Meilenstein-Abschluss** (ab M3) wird die komplette Suite für beide Seiten neu ausgeführt; .NET-Werte werden nicht aus alten Läufen übernommen.
 7. **Regressionen:** Ist ein Szenario mehr als 5 % langsamer als im letzten gespeicherten Lauf, wird das in `BENCHMARKS.md` markiert und vor weiterer Arbeit untersucht.
 8. Optional in CI: verkleinerte Suite (z. B. 100.000 statt 1 Mio. Zeilen) bei jedem Push, die volle Suite manuell.
 
 ### Aufbau
-- Server in Docker, feste CPU/RAM-Grenzen, `WIRE_CRYPT` je Lauf explizit gesetzt, Kompression aus (zusätzlich ein Lauf mit Verschlüsselung an).
+- Server in Docker (FB 5.0.4), feste CPU/RAM-Grenzen; Verschlüsselung und Kompression wie unter *Festlegungen* beschrieben.
 - Beide Clients laufen nacheinander auf demselben Host gegen denselben Server und dieselbe Datenbank.
-- .NET: Konsolenprojekt in `bench/dotnet` mit BenchmarkDotNet, Release-Build, aktueller .NET-LTS.
-- Node: eigener Runner mit Aufwärmphase; 5 Durchläufe, Median und p95; Spitzen-RSS messen.
-- Testdaten per Skript erzeugen (deterministischer Seed).
+- .NET: Konsolenprojekt in `bench/dotnet` mit BenchmarkDotNet, Release-Build, .NET 10. Job `RunStrategy.Monitoring` mit `launchCount: 1`, `warmupCount: 2`, `iterationCount: 5`; eine Iteration ist ein kompletter Szenariodurchlauf, wie im Node-Runner.
+- Node: eigener Runner, je Kombination aus Szenario, Treiber und Modus ein eigener Kindprozess; 2 Aufwärm- und 5 Messdurchläufe.
+- **Einheitliche Statistik:** Median und p95 berechnet der Runner selbst aus den Einzelzeiten beider Suiten (BenchmarkDotNet exportiert sie im JSON). Kennzahlen, die die beiden Werkzeuge unterschiedlich berechnen, werden nicht verglichen.
+- Spitzen-RSS je Szenario im eigenen Prozess: Node `process.resourceUsage().maxRSS`, .NET `Process.PeakWorkingSet64`.
+- Mess-Code (Prüfsumme) ist auf beiden Seiten Teil der gemessenen Zeit; Eingabedaten (B5-Parameter, B6-BLOB) werden **vor** der Messung erzeugt.
+
+### Testdaten
+- Erzeugung **auf dem Server** per PSQL (`EXECUTE BLOCK`), nicht über einen der Clients: deterministisch, schnell und unabhängig von beiden Treibern.
+- Generator: MINSTD, `x = mod(x * 48271, 2147483647)`, Seed aus `bench/scenarios.json`. Derselbe Generator existiert in TS und C# für Daten, die der Client erzeugt (B5-Zeilen, B6-Bytes).
+- Wertebereiche so, dass jeder Wert in der Node-Standarddarstellung exakt ist: BIGINT innerhalb ±2^53, NUMERIC(18,4) mit |Wert| < 10^9, TIMESTAMP in ganzen Millisekunden zwischen 2000 und 2030. Grenzwerte und verlustbehaftete Fälle prüft das Oracle, nicht die Benchmarks.
+- VARCHAR(50) UTF8: Länge 0 bis 50 Zeichen; etwa 30 % der Werte enthalten Mehrbyte-Zeichen (2, 3 und 4 Byte UTF-8, also auch Surrogatpaare in UTF-16), der Rest ist reines ASCII. CHAR(10) enthält ASCII.
+- Nullable INT: etwa 10 % NULL.
+- B4: die 10 Spaltentypen von B3 fünfmal wiederholt (`c01` bis `c50`).
+- Die Datenbank liegt in einem Docker-Volume. Eine Meta-Tabelle speichert Generator-Version und Seed; neu erzeugt wird nur bei Abweichung.
+
+### Prüfsumme
+
+Ergebnis je Lauf: Zeilenanzahl und je Spalte ein 32-Bit-Hash, ausgegeben als JSON (`{"rows": n, "cols": ["8 Hex-Ziffern", ...]}`). Der Runner vergleicht sie Feld für Feld mit dem .NET-Ergebnis. Die Zeilenreihenfolge legt `ORDER BY id` fest.
+
+Hash je Spalte: Start `2166136261`, je 32-Bit-Wort `w`: `h = (h XOR w) * 16777619 mod 2^32` (Node: `Math.imul`, C#: `unchecked` mit `uint`). Jeder Wert liefert folgende Wörter:
+
+| Typ | Wörter |
+|---|---|
+| SMALLINT, INTEGER, BOOLEAN (0/1) | 1: Wert als Zweierkomplement |
+| BIGINT; NUMERIC(18,4) als skalierte Ganzzahl (Wert × 10^4) | 2: untere, dann obere 32 Bit |
+| DOUBLE | 2: untere, dann obere 32 Bit des IEEE-754-Bitmusters |
+| DATE | 1: Tage seit 1970-01-01 |
+| TIMESTAMP | 2: Epoch-Millisekunden (Wandzeit als UTC gelesen), untere, dann obere 32 Bit |
+| VARCHAR, CHAR | 3: Länge in UTF-16-Einheiten, erste und letzte UTF-16-Einheit (0 bei leerem String). CHAR ungekürzt, mit Füll-Leerzeichen; schneidet ein Vergleichstreiber ab, füllt dessen Adapter wieder auf. |
+| NULL | 1: `0x9E3779B9` |
+
+Strings müssen dafür als echter `string` vorliegen. So kann das verzögerte Dekodieren im Cursor-Modus nicht unfair gewinnen, denn .NET dekodiert immer.
+
+Übrige Szenarien:
+- **B1:** Anzahl erfolgreicher Verbindungen.
+- **B2:** Summe aller Ergebnisse.
+- **B5:** Die Zieltabelle wird vor jeder Iteration außerhalb der Messzeit neu angelegt; danach prüft eine für beide Seiten identische Abfrage auf dem Server Zeilenzahl und Summen.
+- **B6:** Länge und CRC-32 (IEEE) über alle gelesenen Bytes (Node: `zlib.crc32`, .NET: `System.IO.Hashing.Crc32`). B6w prüft nach dem Schreiben mit `HASH(data USING CRC32)` auf dem Server; Firebird liefert diesen Wert mit umgekehrter Byte-Reihenfolge, er wird vor dem Vergleich gedreht.
+- **B7:** Je Query werden die Spalten-Hashes wie oben berechnet und anschließend mit derselben Mischfunktion zu einem Wert gefaltet (Start `2166136261`, je Spalte `h = (h XOR spalte) * 16777619`). Die Query-Werte werden als Summe mod 2^32 kombiniert, weil die Reihenfolge der Antworten nicht feststeht.
 
 ### Szenarien
 
@@ -162,13 +233,14 @@ Ohne Vergleich ist das Ziel nicht überprüfbar. Darum gilt:
 | B5 | 100.000 Zeilen einfügen | Batch-API | `FbBatchCommand` |
 | B6 | BLOB 100 MB schreiben und lesen | Stream | `FbDataReader.GetStream` bzw. Bytes |
 | B7 | 1.000 kleine Queries parallel über Pool (Größe 10) | arrays | `Task.WhenAll` mit Pooling |
-| B8 | B3 mit Wire Encryption | cursor | dasselbe |
+| B8 | B3 mit Wire Encryption (Arc4) | cursor | dasselbe, `WireCrypt=Required` |
+| B8c | wie B8, Node mit ChaCha (nur zur Information) | cursor | – |
 
 ---
 
 ## Akzeptanzkriterien
 
-Gemessen als Verhältnis Node-Median / .NET-Median (≤ 1,00 = gleich schnell oder schneller):
+Gemessen als Verhältnis Node-Median / .NET-Median (≤ 1,00 = gleich schnell oder schneller), gegen FB 5.0.4. Die Kriterien gelten auf **beiden** Client-Hosts (Windows und WSL2):
 
 - **B1, B2, B5, B6, B7, B8: ≤ 1,00**
 - **B3, B4 im Cursor-Modus: ≤ 1,00**
@@ -185,7 +257,28 @@ Wenn ein Ziel nicht erreicht wird: Profil erstellen (`node --cpu-prof`, `--prof`
 
 - `bench/dotnet` bekommt einen zweiten Modus: führt eine Liste von Test-Queries aus (alle Datentypen, NULLs, Grenzwerte, Unicode, leere Strings, maximale Längen, negative NUMERICs, Zeitzonen) und schreibt die Ergebnisse als normalisiertes JSON.
 - Der Node-Treiber führt dieselben Queries aus; ein Test vergleicht beide JSON-Ausgaben Feld für Feld.
+- Die Queries liegen in `test/oracle/queries.json`, je Query mit der kleinsten FB-Version, die sie unterstützt (FB 3 kennt kein INT128, kein DECFLOAT und keine Zeitzonentypen). Das Oracle läuft gegen FB 3, 4 und 5.
+- Der Node-Treiber läuft im Oracle mit verlustfreien Optionen (z. B. Zeitwerte mit 100-µs-Auflösung statt `Date`, NUMERIC als String), damit Unterschiede echte Fehler sind und nicht Darstellungsfragen.
 - Zusätzlich Property-/Fuzz-Tests für den Decoder: zufällige Zeilen erzeugen, per Writer kodieren, per Codegen-Decoder lesen, vergleichen.
+
+**JSON-Normalform** (beide Seiten schreiben exakt dieses Format):
+
+| Typ | Darstellung |
+|---|---|
+| NULL | `null` |
+| SMALLINT, INTEGER | Zahl |
+| BIGINT, INT128 | String mit Dezimalzahl |
+| FLOAT | String `"0x…"` mit 8 Hex-Ziffern des IEEE-754-Bitmusters (32 Bit) |
+| DOUBLE | String `"0x…"` mit 16 Hex-Ziffern des IEEE-754-Bitmusters |
+| NUMERIC/DECIMAL | String ohne Exponent mit genau `scale` Nachkommastellen, z. B. `"-0.0500"` |
+| DECFLOAT(16/34) | `{"sign": 0\|1, "coeff": "Ziffern", "exp": n}` mit erhaltener Kohorte (1.0 ≠ 1.00); Sonderwerte als `"NaN"`, `"sNaN"`, `"Infinity"`, `"-Infinity"` |
+| BOOLEAN | `true` / `false` |
+| CHAR, VARCHAR, Text-BLOB | String, CHAR ungekürzt |
+| OCTETS, binärer BLOB | String mit Kleinbuchstaben-Hex |
+| DATE | `"YYYY-MM-DD"` |
+| TIME | `"HH:MM:SS.ffff"` (4 Nachkommastellen) |
+| TIMESTAMP | `"YYYY-MM-DDTHH:MM:SS.ffff"` |
+| TIME/TIMESTAMP WITH TIME ZONE | `{"utc": "<Format wie oben>", "tz": "<Zonenname oder ±hh:mm>"}`, UTC-Wert wie vom Server gesendet |
 
 ---
 
@@ -193,7 +286,7 @@ Wenn ein Ziel nicht erreicht wird: Profil erstellen (`node --cpu-prof`, `--prof`
 
 | # | Inhalt | Fertig, wenn |
 |---|---|---|
-| M0 | Repo-Gerüst, Docker Compose (FB 3/4/5), `bench/scenarios.json`, .NET-Benchmark- und Oracle-Projekt, Node-Benchmark-Suite (zunächst mit `node-firebird` und `node-firebird-driver-native`), Benchmark-Runner | Beide Suiten laufen mit `npm run bench`; .NET- und bestehende Node-Werte für B1–B8 stehen in `BENCHMARKS.md` |
+| M0 | Repo-Gerüst, Docker Compose (FB 3/4/5), `bench/scenarios.json`, .NET-Benchmark- und Oracle-Projekt, Node-Benchmark-Suite (zunächst mit `node-firebird` und `node-firebird-driver-native`), Benchmark-Runner | Beide Suiten laufen mit `npm run bench`; .NET- und bestehende Node-Werte für B1–B8 stehen in `BENCHMARKS.md`, je eine Tabelle für Windows und WSL2 |
 | M1 | XDR Reader/Writer, `op_connect`, Srp256/Srp/Legacy, attach/detach/create/drop, Fehler-Parsing | B1 läuft, Tests grün |
 | M2 | Transaktionen, prepare/execute/fetch, alle Datentypen, Parameter-Binding, Info-Parsing | Oracle-Tests grün |
 | M3 | Codegen-Decoder, alle Ausgabemodi, Prefetch, Lazy Send, Statement-Cache | B2–B4 gemessen |
