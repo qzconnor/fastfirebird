@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.tools/
+*.log
+
+# .NET
+bench/dotnet/bin/
+bench/dotnet/obj/
+BenchmarkDotNet.Artifacts/
+
+# Zwischenergebnisse einzelner Läufe (die zusammengefassten Ergebnisse unter bench/results/*.json werden eingecheckt)
+bench/results/tmp/
+# Quick-Läufe dienen nur der Prüfung der Infrastruktur
+bench/results/*-quick.json
