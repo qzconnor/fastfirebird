@@ -5,7 +5,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { repoRoot, SCENARIO_ORDER, TARGETS } from './node/config.ts';
+import { dotnetReference, expectedWire, repoRoot, SCENARIO_ORDER, type ScenarioId, TARGETS } from './node/config.ts';
 import type { BenchRun, ClientResult, ScenarioResult } from './runner.ts';
 
 const OWN_DRIVER = 'fastfirebird';
@@ -36,8 +36,12 @@ function date(iso: string): string {
 
 const HOST_LABEL: Record<string, string> = { windows: 'Windows', wsl2: 'Linux (WSL2)', linux: 'Linux' };
 
-function dotnetOf(s: ScenarioResult): ClientResult | undefined {
-  return s.results.find((r) => r.client === 'dotnet');
+/** .NET-Ergebnis des Szenarios; bei Szenarien nur für Node (B8c) das des Referenzszenarios aus demselben Lauf. */
+function dotnetOf(s: ScenarioResult, run: BenchRun): ClientResult | undefined {
+  const own = s.results.find((r) => r.client === 'dotnet');
+  if (own) return own;
+  const ref = dotnetReference(s.id as ScenarioId);
+  return ref ? run.scenarios.find((x) => x.id === ref)?.results.find((r) => r.client === 'dotnet') : undefined;
 }
 
 function hints(id: string, r: ClientResult): string {
@@ -48,8 +52,9 @@ function hints(id: string, r: ClientResult): string {
   if (r.checksumConsistent === false) h.push('**Prüfsumme über Iterationen nicht konstant**');
   if (r.wireAsExpected === false) {
     const w = r.wire;
+    const e = expectedWire(id as ScenarioId);
     h.push(
-      `Verbindung ${w?.encrypted === 'TRUE' ? `verschlüsselt (${w.plugin})` : 'unverschlüsselt'}${id === 'B8' ? ', erwartet Arc4' : ', erwartet unverschlüsselt'}`,
+      `Verbindung ${w?.encrypted === 'TRUE' ? `verschlüsselt (${w.plugin})` : 'unverschlüsselt'}, erwartet ${e.encrypted === 'TRUE' ? e.plugin : 'unverschlüsselt'}`,
     );
   }
   if (r.regression) h.push(`⚠ ${nf(1).format(r.regression.changePct)} % langsamer als zuvor (${ms(r.regression.previousMedianMs)})`);
@@ -60,8 +65,8 @@ function hints(id: string, r: ClientResult): string {
 function overview(run: BenchRun): string[] {
   const lines = [`| Szenario | Modus | .NET | ${OWN_DRIVER} | Verhältnis | Ziel | Ziel erreicht? |`, '|---|---|---:|---:|---:|---:|:---:|'];
   for (const s of run.scenarios) {
-    const d = dotnetOf(s);
-    for (const [mode, target] of Object.entries(TARGETS[s.id] ?? {})) {
+    const d = dotnetOf(s, run);
+    for (const [mode, target] of Object.entries(TARGETS[s.id as ScenarioId] ?? {})) {
       const own = s.results.find((r) => r.driver === OWN_DRIVER && r.mode === mode);
       const q = own?.stats && d?.stats ? own.stats.medianMs / d.stats.medianMs : undefined;
       const valid = own && own.checksumMatchesDotnet !== false && own.checksumConsistent !== false && !own.error;
@@ -80,7 +85,7 @@ function details(run: BenchRun): string[] {
     '|---|---|---|---:|---:|---:|---:|:---:|---|',
   ];
   for (const s of run.scenarios) {
-    const d = dotnetOf(s);
+    const d = dotnetOf(s, run);
     for (const r of s.results) {
       const client =
         r.client === 'dotnet' ? `.NET FirebirdClient ${r.driverVersion ?? ''}`.trim() : `${r.driver} ${r.driverVersion ?? ''}`.trim();

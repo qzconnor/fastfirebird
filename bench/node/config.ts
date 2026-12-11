@@ -17,10 +17,10 @@ export interface Column {
   nullable?: boolean;
 }
 
-export type ScenarioId = 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6w' | 'B6r' | 'B7' | 'B8';
+export type ScenarioId = 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6w' | 'B6r' | 'B7' | 'B8' | 'B8c';
 export type Mode = 'connect' | 'cursor' | 'arrays' | 'objects' | 'batch' | 'stream';
 
-export const SCENARIO_ORDER: ScenarioId[] = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6w', 'B6r', 'B7', 'B8'];
+export const SCENARIO_ORDER: ScenarioId[] = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6w', 'B6r', 'B7', 'B8', 'B8c'];
 
 /**
  * Akzeptanzkriterien (HANDOVER.md): höchstes Verhältnis eigener Treiber / .NET je Szenario und Modus;
@@ -36,6 +36,7 @@ export const TARGETS: Record<ScenarioId, Partial<Record<Mode, number | null>>> =
   B6r: { stream: 1.0 },
   B7: { arrays: 1.0 },
   B8: { cursor: 1.0 },
+  B8c: { cursor: null },
 };
 
 export interface ServerConfig {
@@ -54,10 +55,29 @@ export const quick = process.env.FFB_QUICK === '1';
 export const seed: number = scenarios.seed;
 export const server: ServerConfig = scenarios.server;
 
-/** Konfigurationsschlüssel des Szenarios (B6w/B6r -> B6, B8 -> eigener Eintrag, Daten von B3). */
+/** Konfigurationsschlüssel des Szenarios (B6w/B6r -> B6, B8/B8c -> eigener Eintrag, Daten von B3). */
 function entry(id: string) {
   const key = id.startsWith('B6') ? 'B6' : id;
   return scenarios.scenarios[key];
+}
+
+/** Szenario, dessen Daten und SQL genutzt werden (B8/B8c: B3). */
+export function dataOf(id: ScenarioId): ScenarioId {
+  return (entry(id).basedOn as ScenarioId | undefined) ?? id;
+}
+
+/**
+ * Szenarien nur für Node: .NET-Szenario, mit dessen Prüfsumme und Zeit verglichen wird (B8c: ChaCha64 gegen .NET
+ * B8 mit Arc4, weil der .NET-Treiber kein ChaCha kann).
+ */
+export function dotnetReference(id: ScenarioId): ScenarioId | undefined {
+  return entry(id).dotnetReference;
+}
+
+/** Erwartete Leitungsverschlüsselung je Szenario (aus wireCrypt/wireCryptPlugin; sonst unverschlüsselt). */
+export function expectedWire(id: ScenarioId): { encrypted: 'TRUE' | 'FALSE'; plugin: string | null } {
+  const e = entry(id);
+  return e.wireCrypt === 'Required' ? { encrypted: 'TRUE', plugin: e.wireCryptPlugin ?? null } : { encrypted: 'FALSE', plugin: null };
 }
 
 /** Parameter eines Szenarios; im Quick-Modus gilt der Wert aus "quick", falls vorhanden. */

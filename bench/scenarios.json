@@ -569,6 +569,16 @@
       "modes": [
         "cursor"
       ]
+    },
+    "B8c": {
+      "title": "B8 mit ChaCha64 (nur Node, zur Information; .NET-Wert von B8 mit Arc4)",
+      "basedOn": "B3",
+      "dotnetReference": "B8",
+      "wireCrypt": "Required",
+      "wireCryptPlugin": "ChaCha64",
+      "modes": [
+        "cursor"
+      ]
     }
   }
 }

@@ -15,7 +15,18 @@ import { cpus, release, totalmem, type } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { Checksum } from './node/checksum.ts';
-import { type Mode, repoRoot, SCENARIO_ORDER, type ScenarioId, scenarios, server, TARGETS } from './node/config.ts';
+import {
+  dataOf,
+  dotnetReference,
+  expectedWire,
+  type Mode,
+  repoRoot,
+  SCENARIO_ORDER,
+  type ScenarioId,
+  scenarios,
+  server,
+  TARGETS,
+} from './node/config.ts';
 import { envFor } from './node/drivers/driver-native.ts';
 import { DRIVERS, type RunResult } from './node/run-one.ts';
 import { percentile } from './node/stats.ts';
@@ -111,7 +122,7 @@ const QUICK_LABEL: Record<string, (v: number) => string> = {
 function title(id: ScenarioId, quick: boolean): string {
   const base = id === 'B6w' ? 'BLOB 100 MiB schreiben' : id === 'B6r' ? 'BLOB 100 MiB lesen' : scenarios.scenarios[id].title;
   if (!quick) return base;
-  const key = id.startsWith('B6') ? 'B6' : id === 'B8' ? 'B3' : id;
+  const key = id.startsWith('B6') ? 'B6' : dataOf(id);
   const q: Record<string, number> = scenarios.scenarios[key].quick ?? {};
   const parts = Object.entries(q)
     .filter(([k]) => QUICK_LABEL[k])
@@ -137,10 +148,6 @@ async function tcpConnectMedian(count = 30): Promise<number> {
 
 function log(msg: string) {
   process.stdout.write(`[bench] ${msg}\n`);
-}
-
-function expectedWire(id: ScenarioId) {
-  return id === 'B8' ? { encrypted: 'TRUE', plugin: 'Arc4' } : { encrypted: 'FALSE', plugin: null };
 }
 
 function wireOk(id: ScenarioId, wire: ClientResult['wire']): boolean | undefined {
@@ -402,7 +409,9 @@ async function main() {
     const tcp = await tcpConnectMedian();
     log(`TCP-Verbindungsaufbau zum Server: Median ${tcp.toFixed(3)} ms`);
 
-    const dotnet = values['skip-dotnet'] ? new Map<ScenarioId, ClientResult>() : await runDotnet(ids, quick, tmp);
+    // Szenarien nur für Node (B8c) laufen auf .NET-Seite nicht; verglichen wird mit ihrem Referenzszenario.
+    const dotnetIds = ids.filter((id) => !dotnetReference(id));
+    const dotnet = values['skip-dotnet'] ? new Map<ScenarioId, ClientResult>() : await runDotnet(dotnetIds, quick, tmp);
     const node = values['skip-node'] ? new Map<ScenarioId, ClientResult[]>() : await runNode(ids, drivers, quick);
 
     const dotnetVersion = spawnSync('dotnet', ['--version'], { encoding: 'utf8' }).stdout?.trim() ?? '?';
@@ -426,9 +435,10 @@ async function main() {
       serverConfig: values['no-server'] ? undefined : serverConfig(),
       scenarios: ids.map((id) => {
         const d = dotnet.get(id);
+        const ref = d ?? dotnet.get(dotnetReference(id) as ScenarioId);
         const n = node.get(id) ?? [];
         for (const r of n) {
-          if (r.checksum && d?.checksum) r.checksumMatchesDotnet = JSON.stringify(r.checksum) === JSON.stringify(d.checksum);
+          if (r.checksum && ref?.checksum) r.checksumMatchesDotnet = JSON.stringify(r.checksum) === JSON.stringify(ref.checksum);
         }
         return { id, title: title(id, quick), results: [...(d ? [d] : []), ...n] };
       }),
