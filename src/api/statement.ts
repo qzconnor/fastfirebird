@@ -3,10 +3,12 @@
 import { FirebirdError, gdsCode, isError } from '../errors.ts';
 import { CS_NONE, CS_OCTETS, charsetById, textDecoder } from '../types/charsets.ts';
 import { checkLocalTimeZone } from '../types/datetime.ts';
+import type { ColumnVector, ValueVector } from '../wire/columnar.ts';
+import { ColumnStore } from '../wire/columnar.ts';
 import type { WireConnection } from '../wire/connection.ts';
 import { createDecoder, type RowDecoder, usesLocalDates } from '../wire/decoder.ts';
 import type { ColumnDescriptor, StatementDescription } from '../wire/describe.ts';
-import { type FetcherOptions, RowFetcher } from '../wire/fetch.ts';
+import { ArrayStore, type FetcherOptions, RowFetcher, type RowStore } from '../wire/fetch.ts';
 import { BlobId, type BoundParameter, bindParameters, buildBlr, type ValueOptions, writeMessage } from '../wire/message.ts';
 import type { Response } from '../wire/ops/response.ts';
 import { writeFreeStatement, writeInfoSql } from '../wire/ops/statement.ts';
@@ -22,6 +24,8 @@ import {
   STMT_FLAG_HAS_CURSOR,
   StatementType,
 } from '../wire/protocol.ts';
+import { type RawBatch, RawStore } from '../wire/raw.ts';
+import { RowView } from './row-view.ts';
 import type { Session } from './session.ts';
 import type { Transaction } from './transaction.ts';
 
@@ -96,6 +100,16 @@ export interface ExecuteOptions {
 export interface CursorOptions extends ExecuteOptions {
   /** Höchstzahl ungelesener Zeilen im Speicher, bevor nachgefordert wird; Standard 2 × fetchSize. */
   maxBuffered?: number;
+}
+
+/** Optionen für openReader (rowMode spielt dort keine Rolle). */
+export type ReaderOptions = Omit<CursorOptions, 'rowMode'>;
+
+/** Ergebnis im Spaltenmodus: je Ergebnisspalte ein Vektor mit rowCount Werten. */
+export interface ColumnarResult {
+  columns: ColumnInfo[];
+  rowCount: number;
+  vectors: ColumnVector[];
 }
 
 export interface QueryResult<R = Record<string, unknown>> {
@@ -212,7 +226,7 @@ export class Statement {
   /** Cursor auf dem Server noch offen: vor der nächsten Ausführung schließen (im selben Netzwerkpaket). */
   private cursorOpen = false;
   /** Offener Cursor dieser Anweisung (openCursor), bis er geschlossen ist. */
-  private activeCursor: Cursor<unknown> | undefined;
+  private activeCursor: { close(): Promise<void> } | undefined;
 
   /** @internal */
   constructor(session: Session, handle: number, description: StatementDescription, sql: string) {
@@ -244,15 +258,41 @@ export class Statement {
   ): Promise<QueryResult<R>> {
     this.check();
     transaction.check();
-    const decode = this.decoder(options);
+    const store = new ArrayStore(this.decoder(options));
     const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
     const result = await this.session.run(async (wire) => {
-      const run = await this.start(wire, transaction, params, options, decode, { fetchSize, maxBuffered: Number.POSITIVE_INFINITY });
-      const rows = run.fetcher ? await run.fetcher.all() : run.row !== undefined ? [run.row] : [];
-      if (this.blobColumns.length) await this.resolveBlobs(rows, options, (id) => wire.readBlob(transaction.handle, id));
+      const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered: Number.POSITIVE_INFINITY });
+      const rows = run.fetcher ? await run.fetcher.all() : (run.first ?? []);
+      if (this.blobColumns.length) await this.resolveRows(rows, options, (id) => wire.readBlob(transaction.handle, id));
       return { rows, rowsAffected: run.rowsAffected };
     });
     return { columns: this.columns as ColumnInfo[], rows: result.rows as R[], rowsAffected: result.rowsAffected };
+  }
+
+  /**
+   * Ausführen und alle Zeilen spaltenweise holen (Typed Arrays je Spalte, siehe ColumnVector). Wertoptionen gelten
+   * für Spalten, die nicht als Typed Array dargestellt werden.
+   */
+  async executeColumnar(transaction: Transaction, params: readonly unknown[] = [], options: ExecuteOptions = {}): Promise<ColumnarResult> {
+    this.check();
+    transaction.check();
+    const values = this.valueOptions(options);
+    const store = new ColumnStore(this.description.outputs, values, this.session.charset);
+    const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
+    const data = await this.session.run(async (wire) => {
+      const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered: Number.POSITIVE_INFINITY });
+      const result = run.fetcher ? await run.fetcher.all() : (run.first ?? store.take());
+      for (const i of this.blobColumns) {
+        const vector = result.vectors[i] as ValueVector;
+        for (let row = 0; row < vector.length; row++) {
+          const v = vector.values[row];
+          if (v instanceof BlobId)
+            vector.values[row] = this.blobContent(v.subType, v.charset, await wire.readBlob(transaction.handle, v.id));
+        }
+      }
+      return result;
+    });
+    return { columns: this.columns as ColumnInfo[], rowCount: data.rowCount, vectors: data.vectors };
   }
 
   /**
@@ -267,20 +307,40 @@ export class Statement {
   ): Promise<Cursor<R>> {
     this.check();
     transaction.check();
-    const decode = this.decoder(options);
-    const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
-    const maxBuffered = options.maxBuffered ?? 2 * fetchSize;
-    const cursor = await this.session.run(async (wire) => {
-      const run = await this.start(wire, transaction, params, options, decode, { fetchSize, maxBuffered });
-      const resolve = this.blobColumns.length
-        ? (rows: unknown[]) => this.session.run((w) => this.resolveBlobs(rows, options, (id) => w.readBlob(transaction.handle, id)))
-        : undefined;
-      return new Cursor<R>(this.columns as ColumnInfo[], run, resolve, () => {
-        if (this.activeCursor === cursor) this.activeCursor = undefined;
-      });
-    });
-    this.activeCursor = cursor as Cursor<unknown>;
-    return cursor;
+    const store = new ArrayStore(this.decoder(options));
+    const resolve = this.blobColumns.length
+      ? (rows: unknown[]) => this.session.run((w) => this.resolveRows(rows, options, (id) => w.readBlob(transaction.handle, id)))
+      : undefined;
+    return this.open(
+      transaction,
+      params,
+      options,
+      store,
+      (run, onClose) => new Cursor<R>(this.columns as ColumnInfo[], run, resolve, onClose),
+    );
+  }
+
+  /**
+   * Ausführen und einen RowReader öffnen: wie openCursor, aber ohne Objekt je Zeile. Die Zeilen bleiben roh im
+   * Speicher, RowView dekodiert einen Wert erst beim Zugriff (getNumber, getString, …).
+   */
+  async openReader(transaction: Transaction, params: readonly unknown[] = [], options: ReaderOptions = {}): Promise<RowReader> {
+    this.check();
+    transaction.check();
+    const values = this.valueOptions(options);
+    if (usesLocalDates({ columns: this.description.outputs, values: { ...values, dateTime: 'date' } })) checkLocalTimeZone();
+    const view = new RowView(this.columns, this.description.outputs, values, this.session.charset);
+    const resolve = this.blobColumns.length
+      ? (batch: RawBatch) => this.session.run((w) => this.resolveRaw(batch, (id) => w.readBlob(transaction.handle, id)))
+      : undefined;
+    const store = new RawStore(this.description.outputs);
+    return this.open(
+      transaction,
+      params,
+      options,
+      store,
+      (run, onClose) => new RowReader(this.columns as ColumnInfo[], run, resolve, onClose, view),
+    );
   }
 
   /** Anweisung auf dem Server freigeben (ein offener Cursor wird geschlossen). */
@@ -301,10 +361,34 @@ export class Statement {
     if (!wire.closed) await wire.freeStatement(handle, DSQL_drop);
   }
 
+  /** Cursor oder RowReader öffnen; die Anweisung gilt als belegt, bis er geschlossen ist. */
+  private async open<B, C extends BlockCursor<B>>(
+    transaction: Transaction,
+    params: readonly unknown[],
+    options: CursorOptions,
+    store: RowStore<B>,
+    create: (run: CursorRun<B>, onClose: () => void) => C,
+  ): Promise<C> {
+    const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
+    const maxBuffered = options.maxBuffered ?? 2 * fetchSize;
+    const cursor: C = await this.session.run(async (wire) => {
+      const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered });
+      return create(run, () => {
+        if (this.activeCursor === cursor) this.activeCursor = undefined;
+      });
+    });
+    this.activeCursor = cursor;
+    return cursor;
+  }
+
+  private valueOptions(options: ExecuteOptions): ValueOptions {
+    return options.values ? { ...this.session.values, ...options.values } : this.session.values;
+  }
+
   /** Decoder für Form und Wertoptionen des Aufrufs (je Anweisung zwischengespeichert). */
   private decoder(options: ExecuteOptions): RowDecoder {
     const shape = options.rowMode === 'arrays' ? 'array' : 'object';
-    const values = options.values ? { ...this.session.values, ...options.values } : this.session.values;
+    const values = this.valueOptions(options);
     const key = `${shape}|${values.bigint}|${values.int128}|${values.numeric}|${values.decfloat}|${values.dateTime}`;
     let entry = this.decoders.get(key);
     if (entry) {
@@ -319,16 +403,16 @@ export class Statement {
 
   /**
    * Parameter binden, BLOB-Parameter anlegen und ausführen; bei Anweisungen mit Cursor geht der erste op_fetch
-   * im selben Netzwerkpaket mit. Läuft innerhalb von session.run.
+   * im selben Netzwerkpaket mit. Die Zeilen landen in `store`. Läuft innerhalb von session.run.
    */
-  private async start(
+  private async start<B>(
     wire: WireConnection,
     transaction: Transaction,
     params: readonly unknown[],
     options: ExecuteOptions,
-    decode: RowDecoder,
+    store: RowStore<B>,
     fetchOptions: FetcherOptions,
-  ): Promise<{ fetcher?: RowFetcher<unknown>; row?: unknown; rowsAffected: number | undefined }> {
+  ): Promise<CursorRun<B> & { rowsAffected: number | undefined }> {
     if (this.activeCursor) throw new Error('Die Anweisung hat einen offenen Cursor; erst Cursor.close() aufrufen');
     // Zwischengespeicherte Anweisungen halten Existenzsperren; DDL auf ihre Tabellen schlüge sonst fehl
     if (this.kind === 'ddl') for (const cached of this.session.statements.drain()) await cached.freeOn(wire);
@@ -341,7 +425,7 @@ export class Statement {
         this.description.type === StatementType.update ||
         this.description.type === StatementType.delete);
     const closeFirst = this.cursorOpen;
-    const fetcher = this.hasCursor ? new RowFetcher(wire, this.handle, this.outBlr, decode, fetchOptions) : undefined;
+    const fetcher = this.hasCursor ? new RowFetcher(wire, this.handle, this.outBlr, store, fetchOptions) : undefined;
     const result = await wire.execute(
       {
         statement: this.handle,
@@ -355,7 +439,13 @@ export class Statement {
       {
         before: closeFirst ? (w) => writeFreeStatement(w, this.handle, DSQL_close) : undefined,
         after: counts ? (w) => writeInfoSql(w, this.handle, RECORDS_ITEMS, 64) : undefined,
-        decodeRow: singleton ? decode : undefined,
+        // Ausgabezeile ohne Cursor (z. B. EXECUTE PROCEDURE): eine Zeile in der Ablage
+        decodeRow: singleton
+          ? (r) => {
+              store.add(r);
+              return store.take();
+            }
+          : undefined,
         fetch: fetcher ? { fetcher, outBlr: this.outBlr, count: fetchOptions.fetchSize } : undefined,
       },
     );
@@ -366,22 +456,38 @@ export class Statement {
     throwIfFailed(result.execute);
     throwIfFailed(result.after);
     if (fetcher) this.cursorOpen = true;
-    return { fetcher, row: result.row, rowsAffected: result.after ? parseRecords(result.after.data) : undefined };
+    return { fetcher, first: result.row as B | undefined, rowsAffected: result.after ? parseRecords(result.after.data) : undefined };
   }
 
-  private async resolveBlobs(rows: unknown[], options: ExecuteOptions, read: (id: bigint) => Promise<Buffer>): Promise<void> {
+  /** Inhalt eines BLOBs: Text-BLOB als Zeichenkette, sonst Bytes. */
+  private blobContent(subType: number, charset: number, data: Buffer): unknown {
+    const cs = charsetById(charset);
+    return subType === 1 && cs.id !== CS_OCTETS
+      ? textDecoder(cs.id === CS_NONE ? this.session.charset : cs, this.session.charset)(data, 0, data.length)
+      : data;
+  }
+
+  private async resolveRows(rows: unknown[], options: ExecuteOptions, read: (id: bigint) => Promise<Buffer>): Promise<void> {
     const arrays = options.rowMode === 'arrays';
     for (const row of rows) {
       for (const i of this.blobColumns) {
         const key = arrays ? i : this.names[i];
         const v = (row as Record<string | number, unknown>)[key];
-        if (!(v instanceof BlobId)) continue;
-        const data = await read(v.id);
-        const cs = charsetById(v.charset);
-        (row as Record<string | number, unknown>)[key] =
-          v.subType === 1 && cs.id !== CS_OCTETS
-            ? textDecoder(cs.id === CS_NONE ? this.session.charset : cs, this.session.charset)(data, 0, data.length)
-            : data;
+        if (v instanceof BlobId) (row as Record<string | number, unknown>)[key] = this.blobContent(v.subType, v.charset, await read(v.id));
+      }
+    }
+  }
+
+  private async resolveRaw(batch: RawBatch, read: (id: bigint) => Promise<Buffer>): Promise<void> {
+    const n = this.description.outputs.length;
+    const blobs: unknown[] = new Array(batch.rows * n);
+    batch.blobs = blobs;
+    for (let row = 0; row < batch.rows; row++) {
+      for (const i of this.blobColumns) {
+        const o = batch.offsets[row * n + i];
+        if (o < 0) continue;
+        const c = this.description.outputs[i];
+        blobs[row * n + i] = this.blobContent(c.subType, c.charset, await read(batch.buf.readBigInt64BE(o)));
       }
     }
   }
@@ -391,33 +497,26 @@ export class Statement {
   }
 }
 
-/**
- * Offener Cursor. Zeilen einzeln mit `for await (const row of cursor)` oder blockweise mit `nextRows()` bzw.
- * `for await (const rows of cursor.batches())`. Am Ende (oder bei `break`) schließt er sich selbst.
- */
-export class Cursor<R = Record<string, unknown>> implements AsyncIterable<R> {
+/** Ergebnis von execute mit Cursor (fetcher) oder einer einzelnen Ausgabezeile (first). */
+interface CursorRun<B> {
+  fetcher?: RowFetcher<B>;
+  first?: B;
+}
+
+/** Gemeinsamer Ablauf von Cursor und RowReader: Blöcke holen, BLOBs auflösen, schließen. */
+abstract class BlockCursor<B> {
   readonly columns: readonly ColumnInfo[];
-  private readonly fetcher: RowFetcher<unknown>;
-  private readonly resolve: ((rows: unknown[]) => Promise<void>) | undefined;
+  private readonly fetcher: RowFetcher<B> | undefined;
+  private first: B | undefined;
+  private readonly resolve: ((block: B) => Promise<void>) | undefined;
   private readonly hooks: Array<(failed: boolean) => void | Promise<void>> = [];
   private closing: Promise<void> | undefined;
-  private first: unknown[] | undefined;
 
-  /** @internal */
-  constructor(
-    columns: readonly ColumnInfo[],
-    run: { fetcher?: RowFetcher<unknown>; row?: unknown },
-    resolve: ((rows: unknown[]) => Promise<void>) | undefined,
-    onClose: () => void,
-  ) {
+  constructor(columns: readonly ColumnInfo[], run: CursorRun<B>, resolve: ((block: B) => Promise<void>) | undefined, onClose: () => void) {
     this.columns = columns;
-    if (!run.fetcher) {
-      // Anweisung ohne Cursor (z. B. EXECUTE PROCEDURE): höchstens eine Zeile, sofort da
-      this.fetcher = SINGLE_ROW;
-      this.first = run.row !== undefined ? [run.row] : [];
-    } else {
-      this.fetcher = run.fetcher;
-    }
+    // Ohne Fetcher (Anweisung ohne Cursor, z. B. EXECUTE PROCEDURE): höchstens eine Zeile, sofort da
+    this.fetcher = run.fetcher;
+    this.first = run.first;
     this.resolve = resolve;
     this.hooks.push(onClose);
   }
@@ -427,27 +526,53 @@ export class Cursor<R = Record<string, unknown>> implements AsyncIterable<R> {
     this.hooks.push(hook);
   }
 
-  /** Nächste Zeilen (alle bereits empfangenen, mindestens eine); undefined am Ende. */
-  async nextRows(): Promise<R[] | undefined> {
+  /** Cursor schließen; ungelesene Zeilen werden verworfen. */
+  close(): Promise<void> {
+    return this.finish(false);
+  }
+
+  /** Nächster Block (alle bereits empfangenen Zeilen, mindestens eine); undefined am Ende, dann geschlossen. */
+  protected async nextBlock(): Promise<B | undefined> {
     if (this.closing) return undefined;
-    let rows: unknown[] | undefined;
+    let block: B | undefined;
     try {
-      if (this.first) {
-        rows = this.first.length ? this.first : undefined;
-        this.first = [];
+      if (this.fetcher) {
+        block = await this.fetcher.take();
       } else {
-        rows = await this.fetcher.take();
+        block = this.first;
+        this.first = undefined;
       }
-      if (rows && this.resolve) await this.resolve(rows);
+      if (block !== undefined && this.resolve) await this.resolve(block);
     } catch (e) {
       await this.finish(true);
       throw e;
     }
-    if (!rows) {
+    if (block === undefined) {
       await this.close();
       return undefined;
     }
-    return rows as R[];
+    return block;
+  }
+
+  private finish(failed: boolean): Promise<void> {
+    this.closing ??= (async () => {
+      this.fetcher?.close();
+      for (const hook of this.hooks) await hook(failed);
+    })();
+    return this.closing;
+  }
+}
+
+const DONE: IteratorResult<never> = Object.freeze({ value: undefined, done: true }) as IteratorResult<never>;
+
+/**
+ * Offener Cursor. Zeilen einzeln mit `for await (const row of cursor)` oder blockweise mit `nextRows()` bzw.
+ * `for await (const rows of cursor.batches())`. Am Ende (oder bei `break`) schließt er sich selbst.
+ */
+export class Cursor<R = Record<string, unknown>> extends BlockCursor<unknown[]> implements AsyncIterable<R> {
+  /** Nächste Zeilen (alle bereits empfangenen, mindestens eine); undefined am Ende. */
+  async nextRows(): Promise<R[] | undefined> {
+    return (await this.nextBlock()) as R[] | undefined;
   }
 
   /** Blöcke von Zeilen (Stream mit Gegendruck). */
@@ -456,11 +581,11 @@ export class Cursor<R = Record<string, unknown>> implements AsyncIterable<R> {
       [Symbol.asyncIterator]: () => ({
         next: async () => {
           const rows = await this.nextRows();
-          return rows ? { value: rows, done: false } : { value: undefined, done: true };
+          return rows ? { value: rows, done: false } : DONE;
         },
         return: async () => {
           await this.close();
-          return { value: undefined, done: true };
+          return DONE;
         },
       }),
     };
@@ -477,7 +602,7 @@ export class Cursor<R = Record<string, unknown>> implements AsyncIterable<R> {
           return Promise.resolve(result);
         }
         return this.nextRows().then((next) => {
-          if (!next) return { value: undefined, done: true };
+          if (!next) return DONE;
           rows = next;
           i = 1;
           result.value = next[0];
@@ -486,30 +611,70 @@ export class Cursor<R = Record<string, unknown>> implements AsyncIterable<R> {
       },
       return: async () => {
         await this.close();
-        return { value: undefined, done: true };
+        return DONE;
       },
     };
   }
-
-  /** Cursor schließen; ungelesene Zeilen werden verworfen. */
-  close(): Promise<void> {
-    return this.finish(false);
-  }
-
-  private finish(failed: boolean): Promise<void> {
-    this.closing ??= (async () => {
-      this.fetcher.close();
-      for (const hook of this.hooks) await hook(failed);
-    })();
-    return this.closing;
-  }
 }
 
-/** Platzhalter-Fetcher für Anweisungen ohne Cursor. */
-const SINGLE_ROW = {
-  take: async () => undefined,
-  close: () => {},
-} as unknown as RowFetcher<unknown>;
+/**
+ * Offener Cursor ohne Objekt je Zeile (Attachment.openReader). `for await (const row of reader)` liefert für jede
+ * Zeile dasselbe RowView-Objekt, das auf die aktuelle Zeile zeigt. Schneller ohne Promise je Zeile:
+ * `for await (const block of reader.batches()) while (block.next()) …`.
+ */
+export class RowReader extends BlockCursor<RawBatch> implements AsyncIterable<RowView> {
+  private readonly view: RowView;
+
+  /** @internal */
+  constructor(
+    columns: readonly ColumnInfo[],
+    run: CursorRun<RawBatch>,
+    resolve: ((block: RawBatch) => Promise<void>) | undefined,
+    onClose: () => void,
+    view: RowView,
+  ) {
+    super(columns, run, resolve, onClose);
+    this.view = view;
+  }
+
+  /** Blöcke: dieselbe RowView, jeweils vor der ersten Zeile des nächsten Blocks; mit view.next() weiter. */
+  batches(): AsyncIterable<RowView> {
+    return {
+      [Symbol.asyncIterator]: () => ({
+        next: async () => {
+          const block = await this.nextBlock();
+          if (!block) return DONE;
+          this.view.load(block);
+          return { value: this.view, done: false };
+        },
+        return: async () => {
+          await this.close();
+          return DONE;
+        },
+      }),
+    };
+  }
+
+  [Symbol.asyncIterator](): AsyncIterator<RowView> {
+    const view = this.view;
+    const result: IteratorResult<RowView> = { value: view, done: false };
+    const advance = async (): Promise<IteratorResult<RowView>> => {
+      for (;;) {
+        const block = await this.nextBlock();
+        if (!block) return DONE;
+        view.load(block);
+        if (view.next()) return result;
+      }
+    };
+    return {
+      next: () => (view.next() ? Promise.resolve(result) : advance()),
+      return: async () => {
+        await this.close();
+        return DONE;
+      },
+    };
+  }
+}
 
 async function uploadBlobs(bound: BoundParameter[], write: (data: Buffer) => Promise<bigint>): Promise<void> {
   for (const b of bound) if (b.upload) b.value = await write(b.upload);

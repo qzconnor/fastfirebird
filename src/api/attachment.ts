@@ -25,7 +25,17 @@ import {
   Op,
 } from '../wire/protocol.ts';
 import { Session } from './session.ts';
-import { type Cursor, type CursorOptions, type ExecuteOptions, type QueryResult, Statement, type StatementKind } from './statement.ts';
+import {
+  type ColumnarResult,
+  type Cursor,
+  type CursorOptions,
+  type ExecuteOptions,
+  type QueryResult,
+  type ReaderOptions,
+  type RowReader,
+  Statement,
+  type StatementKind,
+} from './statement.ts';
 import { buildTpb, Transaction, type TransactionOptions } from './transaction.ts';
 
 export const VERSION = '0.0.0';
@@ -218,29 +228,13 @@ export class Attachment {
    * Anweisung vorbereiten, ausführen, alle Zeilen holen und freigeben. Ohne options.transaction in einer eigenen
    * Transaktion, die bei Erfolg festgeschrieben und bei Fehlern zurückgerollt wird.
    */
-  async query<R = Record<string, unknown>>(
-    sql: string,
-    params: readonly unknown[] = [],
-    options: QueryOptions = {},
-  ): Promise<QueryResult<R>> {
-    const own = options.transaction === undefined;
-    const transaction = options.transaction ?? (await this.startTransaction());
-    try {
-      const statement = await this.acquire(transaction, sql);
-      let result: QueryResult<R>;
-      let ok = false;
-      try {
-        result = await statement.execute<R>(transaction, params, options);
-        ok = true;
-      } finally {
-        await this.release(statement, ok);
-      }
-      if (own) await transaction.commit();
-      return result;
-    } catch (e) {
-      if (own && transaction.active) await transaction.rollback().catch(() => {});
-      throw e;
-    }
+  query<R = Record<string, unknown>>(sql: string, params: readonly unknown[] = [], options: QueryOptions = {}): Promise<QueryResult<R>> {
+    return this.withStatement(sql, options, (st, tx) => st.execute<R>(tx, params, options));
+  }
+
+  /** Wie query(), aber alle Zeilen spaltenweise in Typed Arrays (siehe Statement.executeColumnar). */
+  queryColumnar(sql: string, params: readonly unknown[] = [], options: QueryOptions = {}): Promise<ColumnarResult> {
+    return this.withStatement(sql, options, (st, tx) => st.executeColumnar(tx, params, options));
   }
 
   /**
@@ -249,28 +243,24 @@ export class Attachment {
    * options.transaction läuft er in einer eigenen Transaktion, die dabei festgeschrieben wird (nach einem Fehler
    * beim Lesen zurückgerollt).
    */
-  async openCursor<R = Record<string, unknown>>(
+  openCursor<R = Record<string, unknown>>(
     sql: string,
     params: readonly unknown[] = [],
     options: CursorOptions & { transaction?: Transaction } = {},
   ): Promise<Cursor<R>> {
-    const own = options.transaction === undefined;
-    const transaction = options.transaction ?? (await this.startTransaction());
-    let statement: Statement | undefined;
-    try {
-      statement = await this.acquire(transaction, sql);
-      const st = statement;
-      const cursor = await st.openCursor<R>(transaction, params, options);
-      cursor.onClose(async (failed) => {
-        await this.release(st, !failed);
-        if (own && transaction.active) await (failed ? transaction.rollback() : transaction.commit());
-      });
-      return cursor;
-    } catch (e) {
-      await statement?.close().catch(() => {});
-      if (own && transaction.active) await transaction.rollback().catch(() => {});
-      throw e;
-    }
+    return this.openWith(sql, options, (st, tx) => st.openCursor<R>(tx, params, options));
+  }
+
+  /**
+   * Wie openCursor(), aber ohne Objekt je Zeile: `for await (const row of reader)` liefert eine RowView mit
+   * typisierten Gettern (getNumber, getString, getDate, …), die Werte erst beim Zugriff dekodiert.
+   */
+  openReader(
+    sql: string,
+    params: readonly unknown[] = [],
+    options: ReaderOptions & { transaction?: Transaction } = {},
+  ): Promise<RowReader> {
+    return this.openWith(sql, options, (st, tx) => st.openReader(tx, params, options));
   }
 
   /**
@@ -290,6 +280,57 @@ export class Attachment {
     // Der Server gibt beim Trennen alle Anweisungen frei
     this.session.statements.drain();
     await this.session.run((wire) => wire.detach());
+  }
+
+  /** Anweisung holen, ausführen und zurückgeben; ohne options.transaction in einer eigenen Transaktion. */
+  private async withStatement<T>(
+    sql: string,
+    options: { transaction?: Transaction },
+    run: (statement: Statement, transaction: Transaction) => Promise<T>,
+  ): Promise<T> {
+    const own = options.transaction === undefined;
+    const transaction = options.transaction ?? (await this.startTransaction());
+    try {
+      const statement = await this.acquire(transaction, sql);
+      let result: T;
+      let ok = false;
+      try {
+        result = await run(statement, transaction);
+        ok = true;
+      } finally {
+        await this.release(statement, ok);
+      }
+      if (own) await transaction.commit();
+      return result;
+    } catch (e) {
+      if (own && transaction.active) await transaction.rollback().catch(() => {});
+      throw e;
+    }
+  }
+
+  /** Cursor oder RowReader öffnen; Anweisung und eigene Transaktion enden mit seinem Schließen. */
+  private async openWith<C extends Cursor<unknown> | RowReader>(
+    sql: string,
+    options: { transaction?: Transaction },
+    open: (statement: Statement, transaction: Transaction) => Promise<C>,
+  ): Promise<C> {
+    const own = options.transaction === undefined;
+    const transaction = options.transaction ?? (await this.startTransaction());
+    let statement: Statement | undefined;
+    try {
+      statement = await this.acquire(transaction, sql);
+      const st = statement;
+      const cursor = await open(st, transaction);
+      cursor.onClose(async (failed) => {
+        await this.release(st, !failed);
+        if (own && transaction.active) await (failed ? transaction.rollback() : transaction.commit());
+      });
+      return cursor;
+    } catch (e) {
+      if (statement) await this.release(statement, false).catch(() => {});
+      if (own && transaction.active) await transaction.rollback().catch(() => {});
+      throw e;
+    }
   }
 
   /** Anweisung aus dem Statement-Cache oder neu vorbereitet. */

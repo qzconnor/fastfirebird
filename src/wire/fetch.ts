@@ -18,7 +18,8 @@
 // Gegendruck: Liegen mehr als `maxBuffered` Zeilen ungelesen vor, wird nichts nachgefordert, bis der Verbraucher
 // Zeilen abholt (Cursor- und Stream-Modus; konstanter Speicher unabhängig von der Zeilenzahl).
 //
-// Zeilen werden beim Eintreffen dekodiert (XdrReader.mark nach jeder Zeile), nicht erst am Blockende.
+// Zeilen werden beim Eintreffen abgelegt (XdrReader.mark nach jeder Zeile), nicht erst am Blockende: dekodiert als
+// Arrays oder Objekte (ArrayStore), roh für RowView (raw.ts) oder spaltenweise (columnar.ts).
 
 import { FirebirdError, isError, ProtocolError } from '../errors.ts';
 import type { RowDecoder } from './decoder.ts';
@@ -35,30 +36,81 @@ export interface FetchChannel {
   sendFetch(statement: number, outBlr: Uint8Array, count: number, parse: Parser<void>): Promise<void>;
 }
 
+/** Ablage für empfangene Zeilen. B: was take() liefert, z. B. ein Array von Zeilen. */
+export interface RowStore<B> {
+  /** Eine Zeile lesen und ablegen. Ist sie unvollständig, wirft add NEED_MORE, ohne etwas abzulegen. */
+  add(r: XdrReader): void;
+  /** Abgelegte, noch nicht abgeholte Zeilen. */
+  readonly count: number;
+  /** Abgelegte Zeilen abholen; danach ist die Ablage leer. */
+  take(): B;
+  /** Abgelegte Zeilen verwerfen. */
+  clear(): void;
+  /** Am Ende jedes Parser-Aufrufs: Daten, die noch auf den Empfangspuffer verweisen, übernehmen. */
+  flush?(): void;
+}
+
+/** Zeilen dekodiert, als Array. */
+export class ArrayStore<T> implements RowStore<T[]> {
+  private rows: T[] = [];
+  private readonly decode: RowDecoder<T>;
+
+  constructor(decode: RowDecoder<T>) {
+    this.decode = decode;
+  }
+
+  add(r: XdrReader): void {
+    this.rows.push(this.decode(r));
+  }
+
+  get count(): number {
+    return this.rows.length;
+  }
+
+  take(): T[] {
+    const out = this.rows;
+    this.rows = [];
+    return out;
+  }
+
+  clear(): void {
+    this.rows = [];
+  }
+}
+
 /** Ziel für die Zeilen eines Blocks. */
-interface BatchSink<T> {
-  onRow(batch: BatchParser<T>, row: T): void;
-  onEnd(batch: BatchParser<T>, status: number): void;
-  onError(batch: BatchParser<T>, response: Response): void;
+interface BatchSink {
+  onRow(batch: BatchParser): void;
+  onEnd(batch: BatchParser, status: number): void;
+  onError(batch: BatchParser, response: Response): void;
 }
 
 /**
  * Liest die Antwort auf einen op_fetch: Zeilen als op_fetch_response mit einer Nachricht, abgeschlossen von
  * op_fetch_response ohne Nachricht (Status 0: weitere Zeilen abholbar, 100: Ende) oder op_response bei Fehler.
  */
-export class BatchParser<T> {
+export class BatchParser {
   rows = 0;
   /** Bytes der Zeilen dieses Blocks (ohne Paketköpfe). */
   bytes = 0;
-  private readonly decode: RowDecoder<T>;
-  private readonly sink: BatchSink<T>;
+  private readonly store: RowStore<unknown>;
+  private readonly sink: BatchSink;
 
-  constructor(decode: RowDecoder<T>, sink: BatchSink<T>) {
-    this.decode = decode;
+  constructor(store: RowStore<unknown>, sink: BatchSink) {
+    this.store = store;
     this.sink = sink;
   }
 
   readonly parse = (r: XdrReader): void => {
+    try {
+      this.parseRows(r);
+    } finally {
+      // Danach darf der Empfänger den Puffer weiterverwenden
+      this.store.flush?.();
+    }
+  };
+
+  private parseRows(r: XdrReader): void {
     for (;;) {
       const op = readOperation(r);
       if (op === Op.fetchResponse) {
@@ -69,11 +121,11 @@ export class BatchParser<T> {
           return;
         }
         const start = r.pos;
-        const row = this.decode(r);
+        this.store.add(r);
         this.bytes += r.pos - start;
         r.mark = r.pos;
         this.rows++;
-        this.sink.onRow(this, row);
+        this.sink.onRow(this);
       } else if (op === Op.response) {
         this.sink.onError(this, readResponseBody(r));
         return;
@@ -81,7 +133,7 @@ export class BatchParser<T> {
         throw new ProtocolError(`op_fetch_response erwartet, Server sendet Operation ${op}`);
       }
     }
-  };
+  }
 }
 
 /** Byte-Schwelle für den Vorausabruf im laufenden Block (die Zeilenschwelle ist der halbe Block). */
@@ -94,31 +146,31 @@ export interface FetcherOptions {
   maxBuffered: number;
 }
 
-export class RowFetcher<T> implements BatchSink<T> {
+/** Holt die Zeilen eines Cursors in eine Ablage; take() bzw. all() liefern deren Inhalt (B). */
+export class RowFetcher<B> implements BatchSink {
   /** Ende erreicht (alle Zeilen empfangen). */
   eof = false;
   error: Error | undefined;
 
-  private rows: T[] = [];
   /** Gesendete op_fetch, deren Antwort noch nicht vollständig ist (älteste zuerst). */
-  private readonly pending: BatchParser<T>[] = [];
+  private readonly pending: BatchParser[] = [];
   private closed = false;
   private wake: (() => void) | undefined;
 
   private readonly channel: FetchChannel;
   private readonly statement: number;
   private readonly outBlr: Uint8Array;
-  private readonly decode: RowDecoder<T>;
+  private readonly store: RowStore<B>;
   private readonly fetchSize: number;
   private readonly maxBuffered: number;
   /** Ab so vielen Zeilen bzw. Bytes im laufenden Block wird der nächste angefordert. */
   private readonly aheadRows: number;
 
-  constructor(channel: FetchChannel, statement: number, outBlr: Uint8Array, decode: RowDecoder<T>, options: FetcherOptions) {
+  constructor(channel: FetchChannel, statement: number, outBlr: Uint8Array, store: RowStore<B>, options: FetcherOptions) {
     this.channel = channel;
     this.statement = statement;
     this.outBlr = outBlr;
-    this.decode = decode;
+    this.store = store;
     this.fetchSize = options.fetchSize;
     this.maxBuffered = options.maxBuffered;
     this.aheadRows = Math.max(1, options.fetchSize >> 1);
@@ -129,7 +181,7 @@ export class RowFetcher<T> implements BatchSink<T> {
    * unmittelbar nach dem Senden angemeldet werden: `socket.receive(fetcher.firstBatch())`.
    */
   firstBatch(): Parser<void> {
-    const batch = new BatchParser(this.decode, this);
+    const batch = new BatchParser(this.store, this);
     this.pending.push(batch);
     return batch.parse;
   }
@@ -145,7 +197,7 @@ export class RowFetcher<T> implements BatchSink<T> {
   }
 
   /** Alle Zeilen bis zum Ende (nur mit maxBuffered = Infinity sinnvoll). */
-  async all(): Promise<T[]> {
+  async all(): Promise<B> {
     while (!this.eof) {
       if (this.error) throw this.error;
       await new Promise<void>((resolve) => {
@@ -153,15 +205,14 @@ export class RowFetcher<T> implements BatchSink<T> {
       });
     }
     if (this.error) throw this.error;
-    return this.rows;
+    return this.store.take();
   }
 
   /** Alle bisher empfangenen Zeilen abholen; wartet, bis welche da sind. undefined = Ende. */
-  async take(): Promise<T[] | undefined> {
+  async take(): Promise<B | undefined> {
     for (;;) {
-      if (this.rows.length > 0) {
-        const out = this.rows;
-        this.rows = [];
+      if (this.store.count > 0) {
+        const out = this.store.take();
         this.topUp();
         return out;
       }
@@ -177,21 +228,23 @@ export class RowFetcher<T> implements BatchSink<T> {
   /** Nichts mehr anfordern; noch unterwegs befindliche Antworten werden gelesen und verworfen. */
   close(): void {
     this.closed = true;
-    this.rows = [];
+    this.store.clear();
     this.notify();
   }
 
   // --- BatchSink --------------------------------------------------------------------------------------------
 
-  onRow(batch: BatchParser<T>, row: T): void {
-    if (this.closed) return;
-    this.rows.push(row);
+  onRow(batch: BatchParser): void {
+    if (this.closed) {
+      this.store.clear();
+      return;
+    }
     // Laufender Block weit genug und der jüngste angeforderte: nächsten schon jetzt anfordern
     if (this.pending.length === 1 && this.ahead(batch)) this.topUp();
     if (this.wake) this.notify();
   }
 
-  onEnd(batch: BatchParser<T>, status: number): void {
+  onEnd(batch: BatchParser, status: number): void {
     this.finish(batch);
     if (this.eof || this.error) return; // Antwort auf einen vorausgeschickten op_fetch nach dem Ende
     if (status === FETCH_EOF) this.eof = true;
@@ -199,7 +252,7 @@ export class RowFetcher<T> implements BatchSink<T> {
     this.notify();
   }
 
-  onError(batch: BatchParser<T>, response: Response): void {
+  onError(batch: BatchParser, response: Response): void {
     this.finish(batch);
     if (this.eof || this.error) return;
     this.error = isError(response.status)
@@ -210,7 +263,7 @@ export class RowFetcher<T> implements BatchSink<T> {
 
   // --- intern -----------------------------------------------------------------------------------------------
 
-  private finish(batch: BatchParser<T>): void {
+  private finish(batch: BatchParser): void {
     const i = this.pending.indexOf(batch);
     if (i >= 0) this.pending.splice(i, 1);
   }
@@ -218,16 +271,16 @@ export class RowFetcher<T> implements BatchSink<T> {
   /** So viele op_fetch schicken, dass einer unterwegs ist (zwei, wenn der laufende Block schon halb da ist). */
   private topUp(): void {
     if (this.closed || this.eof || this.error) return;
-    if (this.rows.length >= this.maxBuffered) return;
+    if (this.store.count >= this.maxBuffered) return;
     if (this.pending.length === 0 || (this.pending.length === 1 && this.ahead(this.pending[0]))) this.request();
   }
 
-  private ahead(batch: BatchParser<T>): boolean {
+  private ahead(batch: BatchParser): boolean {
     return batch.rows >= this.aheadRows || batch.bytes >= AHEAD_BYTES;
   }
 
   private request(): void {
-    const batch = new BatchParser(this.decode, this);
+    const batch = new BatchParser(this.store, this);
     this.pending.push(batch);
     this.channel.sendFetch(this.statement, this.outBlr, this.fetchSize, batch.parse).catch((e: Error) => this.fail(e));
   }

@@ -3,7 +3,7 @@ import { FirebirdError } from '../../src/errors.ts';
 import { charsetById } from '../../src/types/charsets.ts';
 import { createDecoder } from '../../src/wire/decoder.ts';
 import type { ColumnDescriptor } from '../../src/wire/describe.ts';
-import { BatchParser, type FetchChannel, RowFetcher } from '../../src/wire/fetch.ts';
+import { ArrayStore, BatchParser, type FetchChannel, RowFetcher } from '../../src/wire/fetch.ts';
 import { DEFAULT_VALUE_OPTIONS } from '../../src/wire/message.ts';
 import { Op, SqlType } from '../../src/wire/protocol.ts';
 import type { Parser } from '../../src/wire/socket.ts';
@@ -69,8 +69,9 @@ function feed(parse: Parser<void>, data: Buffer, upTo = data.length, from = 0): 
 describe('Fetch-Antworten', () => {
   it('liest Zeilen fortlaufend weiter, wenn Daten in Stücken kommen (XdrReader.mark)', () => {
     const rows: unknown[] = [];
-    const sink = { onRow: (_: unknown, row: unknown) => rows.push(row), onEnd: () => rows.push('ende'), onError: () => {} };
-    const parser = new BatchParser(decode, sink);
+    const store = new ArrayStore(decode);
+    const sink = { onRow: () => rows.push(...store.take()), onEnd: () => rows.push('ende'), onError: () => {} };
+    const parser = new BatchParser(store, sink);
     const all = batch(1, 3, 100);
     // zweieinhalb Zeilen vorhanden
     const mark = feed(parser.parse, all, 20 * 2 + 10);
@@ -82,7 +83,7 @@ describe('Fetch-Antworten', () => {
 
   it('fordert ab halbem Block vor, höchstens zwei op_fetch, und verwirft isc_req_sync nach dem Ende', async () => {
     const ch = new FakeChannel();
-    const f = new RowFetcher(ch, 1, Buffer.alloc(0), decode, { fetchSize: 4, maxBuffered: Number.POSITIVE_INFINITY });
+    const f = new RowFetcher(ch, 1, Buffer.alloc(0), new ArrayStore(decode), { fetchSize: 4, maxBuffered: Number.POSITIVE_INFINITY });
     f.start();
     expect(ch.sent.length).toBe(1);
     const b1 = batch(1, 4, 0);
@@ -110,7 +111,7 @@ describe('Fetch-Antworten', () => {
     const TEXT: ColumnDescriptor = { ...INT, type: SqlType.varying, length: 32765, charset: 4 };
     const wide = createDecoder({ columns: [TEXT], values: DEFAULT_VALUE_OPTIONS, charset: charsetById(4), shape: 'array' });
     const ch = new FakeChannel();
-    const f = new RowFetcher(ch, 1, Buffer.alloc(0), wide, { fetchSize: 400, maxBuffered: Number.POSITIVE_INFINITY });
+    const f = new RowFetcher(ch, 1, Buffer.alloc(0), new ArrayStore(wide), { fetchSize: 400, maxBuffered: Number.POSITIVE_INFINITY });
     f.start();
     const w = new XdrWriter();
     const row = Buffer.alloc(10000, 0x61);
@@ -131,7 +132,7 @@ describe('Fetch-Antworten', () => {
 
   it('meldet Fehler mitten im Ergebnis, nach den bis dahin gelesenen Zeilen', async () => {
     const ch = new FakeChannel();
-    const f = new RowFetcher(ch, 1, Buffer.alloc(0), decode, { fetchSize: 10, maxBuffered: 100 });
+    const f = new RowFetcher(ch, 1, Buffer.alloc(0), new ArrayStore(decode), { fetchSize: 10, maxBuffered: 100 });
     f.start();
     feed(ch.sent[0], batch(1, 3, 0));
     expect(await f.take()).toEqual([[1], [2], [3]]);
@@ -142,7 +143,7 @@ describe('Fetch-Antworten', () => {
 
   it('fordert nichts nach, solange zu viele Zeilen ungelesen sind', async () => {
     const ch = new FakeChannel();
-    const f = new RowFetcher(ch, 1, Buffer.alloc(0), decode, { fetchSize: 4, maxBuffered: 4 });
+    const f = new RowFetcher(ch, 1, Buffer.alloc(0), new ArrayStore(decode), { fetchSize: 4, maxBuffered: 4 });
     f.start();
     // halber Block: zweiter op_fetch (noch 2 < 4 ungelesen)
     feed(ch.sent[0], batch(1, 4, 0));
