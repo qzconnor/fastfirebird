@@ -239,7 +239,7 @@ export function scaledToString(value: number | bigint, scale: number): string {
 
 const POW10 = Array.from({ length: 23 }, (_, i) => 10 ** i);
 
-function numericOf(value: bigint | number, scale: number, o: ValueOptions): unknown {
+export function numericOf(value: bigint | number, scale: number, o: ValueOptions): unknown {
   switch (o.numeric) {
     case 'string':
       return scaledToString(value, scale);
@@ -256,7 +256,7 @@ function numericOf(value: bigint | number, scale: number, o: ValueOptions): unkn
 /** hi·2^32 + lo liegt in [-2^53, 2^53] und ist damit als number exakt. */
 const fitsNumber = (hi: number, lo: number) => hi >= -0x200000 && (hi < 0x200000 || (hi === 0x200000 && lo === 0));
 
-function bigintOf(hi: number, lo: number, o: ValueOptions): unknown {
+export function bigintOf(hi: number, lo: number, o: ValueOptions): unknown {
   if (o.bigint === 'auto' && fitsNumber(hi, lo)) return hi * 4294967296 + lo;
   const v = (BigInt(hi) << 32n) | BigInt(lo);
   return o.bigint === 'string' ? v.toString() : v;
@@ -312,6 +312,27 @@ function utcTimestampValue(mjd: number, units: number, o: ValueOptions): unknown
  * CHAR(n) in einem Mehrbyte-Zeichensatz kommt mit n × Höchstbytes je Zeichen; aufgefüllt wird mit Leerzeichen.
  * Ergebnis wie bei Einbyte-Sätzen: genau n Zeichen (Codepoints), also überzählige Füllzeichen entfernen.
  */
+export function multiByteChar(
+  decode: (b: Buffer, s: number, e: number) => string,
+  buf: Buffer,
+  start: number,
+  length: number,
+  chars: number,
+): string {
+  let end = start + length;
+  while (end > start && buf[end - 1] === 0x20) end--;
+  const s = decode(buf, start, end);
+  let n = s.length;
+  // Nur Mehrbytezeichen können Ersatzpaare sein; bei reinem ASCII ist die Länge gleich der Byte-Zahl.
+  if (n !== end - start) {
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      if (c >= 0xd800 && c <= 0xdbff) n--;
+    }
+  }
+  return n < chars ? s + ' '.repeat(chars - n) : s;
+}
+
 function fixedCharReader(decode: (b: Buffer, s: number, e: number) => string, length: number, cs: Charset): FieldReader {
   if (cs.bytesPerChar === 1) {
     return (r) => {
@@ -322,15 +343,7 @@ function fixedCharReader(decode: (b: Buffer, s: number, e: number) => string, le
   const chars = Math.floor(length / cs.bytesPerChar);
   return (r) => {
     const start = r.fixed(length);
-    let end = start + length;
-    while (end > start && r.buf[end - 1] === 0x20) end--;
-    const s = decode(r.buf, start, end);
-    let n = s.length;
-    for (let i = 0; i < s.length; i++) {
-      const c = s.charCodeAt(i);
-      if (c >= 0xd800 && c <= 0xdbff) n--;
-    }
-    return n < chars ? s + ' '.repeat(chars - n) : s;
+    return multiByteChar(decode, r.buf, start, length, chars);
   };
 }
 
