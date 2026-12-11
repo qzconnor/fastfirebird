@@ -3,28 +3,62 @@
 Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht (kein fbclient, keine nativen Addons).
 Ziel, Regeln und Meilensteine: [HANDOVER.md](HANDOVER.md). Messergebnisse: [BENCHMARKS.md](BENCHMARKS.md).
 
-Stand: Meilenstein M1. Der Treiber verbindet sich, meldet sich an (Srp256, Srp, Legacy_Auth), legt Datenbanken an und löscht sie. SQL folgt mit M2.
+Stand: Meilenstein M2. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), führt SQL mit Parametern in
+Transaktionen aus und liest alle Datentypen von Firebird 3 bis 5. Das Korrektheits-Oracle stimmt Feld für Feld mit
+dem .NET-Treiber überein. Noch nicht da: Cursor-/Spaltenmodus, Prefetch und Statement-Cache (M3),
+Leitungsverschlüsselung (M4), BLOB-Streams und Batch (M5), Pool (M6).
 
 ## Voraussetzungen
 
 - Node 24 (Tests auch auf Node 22), .NET SDK 10, Docker Desktop (unter Windows mit WSL2-Backend)
 - `npm ci`
 
-## Verwendung (Stand M1)
+## Verwendung (Stand M2)
 
 ```ts
-import { connect, createDatabase, FirebirdError } from 'fastfirebird';
+import { connect, FirebirdError } from 'fastfirebird';
 
 const db = await connect({ host: 'localhost', port: 3050, database: '/data/test.fdb', user: 'SYSDBA', password: 'masterkey' });
-console.log(db.protocolVersion, db.authPlugin, await db.serverVersions());
-await db.detach();
+
+// Eigene Transaktion je Aufruf (Commit bei Erfolg, Rollback bei Fehler)
+const { rows } = await db.query('SELECT id, name FROM kunden WHERE ort = ?', ['Köln']); // [{ ID: 1, NAME: '...' }]
+const { rowsAffected } = await db.query('UPDATE kunden SET aktiv = ? WHERE id = ?', [true, 1]);
+
+// Explizite Transaktion, vorbereitete Anweisung, Zeilen als Arrays
+const tx = await db.startTransaction({ isolation: 'snapshot' }); // Standard: 'read-committed'
+const st = await db.prepare(tx, 'INSERT INTO log (zeit, text, daten) VALUES (?, ?, ?) RETURNING id');
+const { rows: [[id]] } = await st.execute<unknown[]>(tx, [new Date(), 'Text', Buffer.from([1, 2])], { rowMode: 'arrays' });
+await st.close();
+await tx.commit();
 
 try {
-  await connect({ database: '/data/test.fdb', user: 'SYSDBA', password: 'falsch' });
+  await db.query('SELECT * FROM gibt_es_nicht');
 } catch (e) {
-  if (e instanceof FirebirdError) console.log(e.gdscode, e.symbol, e.sqlState, e.message); // 335544472 login 28000 ...
+  if (e instanceof FirebirdError) console.log(e.gdscode, e.symbol, e.sqlState, e.message); // 335544569 dsql_error 42S02 ...
 }
+await db.detach();
 ```
+
+Darstellung der Werte (Option `values` bei `connect` oder je Aufruf):
+
+| Typ | Standard | Alternativen |
+|---|---|---|
+| SMALLINT, INTEGER | `number` | |
+| BIGINT | `number` bis ±2^53, darüber `bigint` | `bigint: 'bigint' \| 'string'` |
+| INT128 | `string` | `int128: 'bigint'` |
+| NUMERIC/DECIMAL | `number` | `numeric: 'string'` (genau `scale` Nachkommastellen) \| `'scaled'` (`{ value: bigint, scale }`) |
+| DECFLOAT | `string` (verlustfrei, z. B. `"1.00"`, `"1E-398"`) | `decfloat: 'object'` |
+| FLOAT, DOUBLE PRECISION | `number` | |
+| BOOLEAN | `boolean` | |
+| CHAR, VARCHAR, Text-BLOB | `string` (CHAR mit Füllzeichen) | |
+| OCTETS, BINARY, binärer BLOB | `Buffer` | |
+| DATE, TIMESTAMP | `Date` (Wandzeit lokal) | `dateTime: 'epoch'` (ms, Wandzeit als UTC) \| `'string'` (100 µs genau) |
+| TIME | `"HH:MM:SS.ffff"` | `dateTime: 'epoch'` (ms seit Mitternacht) |
+| … WITH TIME ZONE | `{ utc, timeZone }` mit `utc` wie oben, als Zeitpunkt | |
+
+Parameter: `number`, `bigint`, `string`, `boolean`, `Date`, `Buffer`/`Uint8Array`, `null`. Passt ein Wert nicht genau in den
+beschriebenen Typ (z. B. `1.005` für NUMERIC(9,2) oder ein Text für DATE), geht er als Text und der Server wandelt um.
+Texte und Buffer für BLOB-Parameter werden als BLOB angelegt.
 
 ## Tests
 
@@ -32,6 +66,7 @@ try {
 npm test                          # Unit- und Integrationstests; nicht erreichbare Testserver werden übersprungen
 FFB_REQUIRE_SERVERS=1 npm test    # Integrationstests müssen laufen (Server vorher mit npm run db:up starten)
 node scripts/gen-messages.ts      # src/errors/messages.ts aus den Firebird-Quellen neu erzeugen (siehe Dateikopf)
+node scripts/gen-timezones.ts     # src/types/timezones.ts aus TimeZones.h neu erzeugen
 ```
 
 ## Server
@@ -69,3 +104,5 @@ npm run oracle:dotnet -- --server fb5 --out test/oracle/expected/fb5.json
 ```
 
 Führt `test/oracle/queries.json` mit dem .NET-Treiber aus und schreibt die Normalform aus HANDOVER.md.
+`test/oracle/oracle.test.ts` (Teil von `npm test`) führt dieselben Abfragen mit fastfirebird aus und vergleicht Feld
+für Feld; Werte, die FirebirdClient nicht liefert (Zonen mit festem Abstand), stehen geprüft in `test/oracle/manual.json`.

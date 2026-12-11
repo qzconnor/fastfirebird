@@ -114,6 +114,7 @@ Alle Details in den Firebird-Quellen verifizieren.
 **Verbindung**
 - `op_connect` mit Liste unterstützter Protokollversionen: 13 bis 19. Laut `src/remote/protocol.h` im Zweig `v5.0-release` gilt 16 = `PROTOCOL_STMT_TOUT`, 18 = `PROTOCOL_FETCH_SCROLL`, 19 = `PROTOCOL_INLINE_BLOB`; welche Version 5.0.4 tatsächlich annimmt, zeigt `op_accept`. Antwort `op_accept` / `op_accept_data` / `op_cond_accept`.
   - *Stand M1:* angeboten werden 13 bis 18. 19 kommt erst zusammen mit Statements und BLOBs: Ab 19 haben `op_prepare_statement`, `op_execute` und `op_fetch` zusätzliche Felder für die Inline-Größe (`protocol.h`: `p_sqlst_inline_blob_size`, `p_sqldata_inline_blob_size`), und der Server schickt BLOB-Inhalte unaufgefordert als `op_inline_blob` (`server.cpp`, ab Zeile 6033). Ausgehandelt werden derzeit: FB 3.0.14 → 15, FB 4.0.7 → 17, FB 5.0.4 → 18.
+  - *Stand M2:* weiterhin 13 bis 18. Protokoll 19 (Inline-BLOBs) gehört zu den BLOB-Streams in M5; bis dahin holt der Treiber BLOBs mit `op_open_blob2`/`op_get_segment`.
   - *Stand M1:* Ohne Leitungsverschlüsselung (`CNCT_client_crypt` = Disabled; fehlt der Eintrag, nimmt der Server Enabled an) schickt der Server Salz und B schon in `op_accept_data`; der SRP-Beweis geht dann im DPB von `op_attach` mit (`isc_dpb_specific_auth_data`). Wechselt der Server das Plugin (FB 3: Srp statt Srp256), beginnt das neue Plugin im DPB von vorn, weitere Runden über `op_cont_auth`. `op_cond_accept` kommt nur mit Verschlüsselung (M4). Lehnt der Server die Anmeldung aus anderen Gründen als einem falschen Passwort ab (z. B. kein gemeinsames Plugin), meldet er dem Client nur `isc_login_error`; den Grund schreibt er ins `firebird.log`.
 - Auth-Plugins: Srp256 (Standard), Srp, Legacy_Auth; Fortsetzung über `op_cont_auth`.
 - `op_crypt`: Wire Encryption mit ChaCha (via `node:crypto`) und Arc4. Geprüft am 11.12.2026: Node 24 (OpenSSL 3.5) hat kein RC4 (`ERR_OSSL_EVP_UNSUPPORTED`), Arc4 braucht also eine eigene Implementierung; `chacha20` ist verfügbar. Arc4 ist für B8 maßgeblich, weil der .NET-Treiber nur Arc4 kann.
@@ -125,17 +126,25 @@ Alle Details in den Firebird-Quellen verifizieren.
 - `op_allocate_statement`, `op_prepare_statement` (mit Info-Items für die Spaltenbeschreibung), `op_execute`, `op_execute2`, `op_fetch`, `op_free_statement`.
 - **Lazy Send / deferred packets** (`ptype_lazy_send`): allocate + prepare + execute gebündelt senden, Antworten gesammelt lesen.
 - Statement-Timeout (ab Protokoll 16), Abbruch (`op_cancel`).
+  - *Stand M2:* `op_execute`/`op_execute2` haben ab Protokoll 16 ein Feld `timeout` (u32, ms) und ab 18 `cursor_flags` (u32) am Ende (`protocol.h`, `P_SQLDATA`). `op_execute2` liefert `op_sql_response` (Ausgabezeile) und danach `op_response`; das Ende von `op_fetch` ist eine `op_fetch_response` mit `messages = 0` und Status 100 (keine Zeilen mehr) bzw. 0 (Block voll), Fehler kommen als `op_response`.
+  - *Stand M2:* Mit `ptype_lazy_send` (alle drei Server handeln es aus) stellt der Server die Antworten auf `op_allocate_statement` und `op_free_statement` zurück und schickt sie erst vor der nächsten regulären Antwort (`server.cpp`, `send_partial`). Der Client darf auf diese Antworten nicht warten, sonst hängt er; er liest sie der Reihe nach, wenn sie eintreffen. Der Treiber bündelt allocate + prepare (Statement-Handle `INVALID_OBJECT` 0xFFFF im prepare) und sendet free ohne Warten.
+  - *Stand M2:* B2 braucht derzeit zwei Roundtrips pro Ausführung (`op_execute`, dann `op_fetch`). Für M3: execute + fetch in einem Schreibvorgang, Prefetch, `DSQL_close` aufgeschoben und mit dem nächsten execute gebündelt, `op_execute2` für einzeilige Ergebnisse.
 
 **Zeilenformat (Protokoll ≥ 13)**
 - Jede Zeile in der Fetch-Antwort: Kopf (`op_fetch_response`, Status, Anzahl), Null-Bitmap (auf 4 Bytes aufgefüllt), danach nur die Nicht-NULL-Werte im XDR-Format, jeweils auf 4 Bytes ausgerichtet. Genauen Ablauf am Mitschnitt prüfen.
 - Datentypen: SMALLINT, INTEGER, BIGINT, INT128, FLOAT, DOUBLE, DECFLOAT(16/34), NUMERIC/DECIMAL (Skala), CHAR, VARCHAR, BOOLEAN, DATE (Tage seit 17.11.1858), TIME (1/10000 s seit Mitternacht), TIMESTAMP, TIME/TIMESTAMP WITH TIME ZONE, BLOB-ID, OCTETS als `Buffer`. Encoding von DECFLOAT und den Zeitzonentypen aus den Quellen übernehmen.
 - Zeichensätze: Spaltenzeichensatz aus dem Subtype; schnelle Pfade für NONE/ASCII/WIN1252 (Latin-1) und UTF8.
+  - *Stand M2:* Mit Verbindungszeichensatz UTF8 beschreibt der Server alle Textspalten als UTF8 (er transliteriert selbst), außer NONE und OCTETS. CHAR(n) in einem Mehrbyte-Zeichensatz kommt als n × Bytes-pro-Zeichen Bytes mit Leerzeichen aufgefüllt; der Treiber kürzt auf n Zeichen (wie FirebirdClient). Zeichensatz der Spalte: bei Text der Subtype, bei BLOBs die Skala.
+  - *Stand M2:* NUMERIC/DECIMAL erkennt der Treiber am Subtype (1 = NUMERIC, 2 = DECIMAL), auch bei Skala 0; nur Subtype 0 mit Skala 0 ist eine Ganzzahl.
+  - *Stand M2:* Standarddarstellung (`DEFAULT_VALUE_OPTIONS`): BIGINT als `number` bis einschließlich ±2^53, darüber `bigint`; INT128 und DECFLOAT als `string`; NUMERIC als `number`; DATE/TIMESTAMP als `Date` (Wandzeit lokal), TIME als String; Zeitzonentypen als `{ utc, timeZone }`. Zeitzonen-IDs ≤ 2878 sind feste Abstände (ID − 1439 Minuten), sonst Regionen nach `TimeZones.h` (65535 − Index).
+  - *Stand M2:* DECFLOAT ist IEEE 754 Decimal64/128 in DPD-Kodierung (Big Endian auf der Leitung); die Textform folgt to-scientific-string (`1.00`, `1E-398`, `-0`).
 
 **Weiteres**
 - BLOBs: `op_create_blob2`, `op_open_blob2`, `op_get_segment`, `op_put_segment`, `op_close_blob`, `op_seek_blob`; Streaming-API.
 - Batch-API (Protokoll ≥ 16): `op_batch_create`, `op_batch_msg`, `op_batch_exec`, `op_batch_rls`, inkl. Fehler pro Zeile.
 - Fehler: Statusvektor vollständig parsen (gdscode, Argumente, SQLSTATE), Meldungstext lesbar zusammensetzen.
   - *Stand M1:* Die Meldungstexte erzeugt `scripts/gen-messages.ts` aus `src/include/firebird/impl/msg/*.h` der Firebird-Quellen nach `src/errors/messages.ts` (1902 Meldungen, 170 KB). **Offen:** Die Texte stehen unter der IDPL; ob sie so im Paket mitgeliefert werden dürfen bzw. welcher Lizenzhinweis nötig ist, muss der Auftraggeber entscheiden. Ohne die Tabelle blieben nur Fehlercode und Argumente; Symbol, SQLCODE, SQLSTATE-Zuordnung und Text stammen aus derselben Quelle.
+  - *Stand M2:* `sqlState` folgt `fb_sqlstate`: ein `isc_arg_sql_state` im Statusvektor gilt zuerst, sonst der SQLSTATE des ersten Codes, der keine allgemeine Klasse (22000, 42000, HY000) hat (z. B. 22012 bei Division durch 0, 42S02 bei unbekannter Tabelle). FirebirdClient nimmt den SQLSTATE des ersten Codes und meldet dort 22000 bzw. 42000; das Oracle erwartet in diesen Fällen den Wert von fbclient.
 
 ---
 
