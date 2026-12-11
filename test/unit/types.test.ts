@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { charsetById, charsetByName, textDecoder } from '../../src/types/charsets.ts';
 import {
+  checkLocalTimeZone,
   civilFromEpochDays,
   epochDaysFromCivil,
   formatDate,
@@ -8,6 +9,7 @@ import {
   formatTimestamp,
   MJD_UNIX_EPOCH,
   timestampToEpochMs,
+  timestampToLocalDate,
   timeZoneId,
   timeZoneName,
 } from '../../src/types/datetime.ts';
@@ -46,6 +48,54 @@ describe('Datum und Zeit', () => {
     expect(formatTime(1)).toBe('00:00:00.0001');
     expect(formatTimestamp(MJD_UNIX_EPOCH - 1, 863999999)).toBe('1969-12-31T23:59:59.9999');
     expect(timestampToEpochMs(MJD_UNIX_EPOCH, 5)).toBe(0.5);
+  });
+
+  it('liest Wandzeit als lokales Date wie new Date(y, m, d, ...), auch an Tagen mit Zeitumstellung', () => {
+    const reference = (days: number, ms: number) => {
+      const [y, m, d] = civilFromEpochDays(days);
+      if (y >= 100) return new Date(y, m - 1, d, 0, 0, 0, ms).getTime();
+      const date = new Date(2000, 0, 1);
+      date.setFullYear(y, m - 1, d);
+      date.setHours(0, 0, 0, ms);
+      return date.getTime();
+    };
+    const zones = [
+      'Europe/Berlin',
+      'America/New_York',
+      'Australia/Lord_Howe', // Sommerzeit mit 30 Minuten
+      'America/Sao_Paulo', // Umstellung um Mitternacht (bis 2019)
+      'Pacific/Apia', // 2011-12-30 übersprungen
+      'Asia/Kolkata',
+      'America/St_Johns',
+      'Europe/Amsterdam', // vor 1937 Abstand mit Sekunden
+    ];
+    const saved = process.env.TZ;
+    try {
+      for (const zone of zones) {
+        process.env.TZ = zone;
+        checkLocalTimeZone();
+        expect(new Date(2011, 0, 1).getTimezoneOffset(), `TZ=${zone} wirkt`).not.toBe(0);
+        const days: number[] = [];
+        for (let d = epochDaysFromCivil(2010, 1, 1); d <= epochDaysFromCivil(2012, 12, 31); d++) days.push(d);
+        for (let d = epochDaysFromCivil(1, 1, 1); d <= epochDaysFromCivil(9999, 12, 31); d += 31) days.push(d);
+        for (const day of days) {
+          const dense = day >= epochDaysFromCivil(2010, 1, 1) && day <= epochDaysFromCivil(2012, 12, 31);
+          const times = dense ? Array.from({ length: 97 }, (_, i) => Math.min(i * 900000, 86399999)) : [0, 9000000, 86399999];
+          // zweimal: einmal über den genauen Weg (Cache leer), einmal aus dem Cache
+          for (let round = 0; round < 2; round++) {
+            for (const ms of times) {
+              const got = timestampToLocalDate(day + MJD_UNIX_EPOCH, ms * 10).getTime();
+              if (got !== reference(day, ms)) {
+                expect.fail(`${zone} ${formatDate(day + MJD_UNIX_EPOCH)} +${ms} ms: ${got} statt ${reference(day, ms)}`);
+              }
+            }
+          }
+        }
+      }
+    } finally {
+      process.env.TZ = saved;
+      checkLocalTimeZone();
+    }
   });
 
   it('kennt Zonen mit festem Abstand und Regionen', () => {

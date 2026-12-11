@@ -85,13 +85,63 @@ export function timestampToEpochMs(mjd: number, units: number): number {
   return (mjd - MJD_UNIX_EPOCH) * MS_PER_DAY + units / 10;
 }
 
+/**
+ * Lokale Zeit `ms` Millisekunden nach Mitternacht des Tages `days` (seit 1970) als Date, genau wie
+ * `new Date(y, m - 1, d, 0, 0, 0, ms)`. Jahre 0 bis 99 deutet der Konstruktor als 1900 bis 1999, deshalb dort
+ * über setFullYear (danach setHours, damit die lokale Zeit mit dem richtigen Jahr bestimmt wird).
+ */
+function exactLocalDate(days: number, ms: number): Date {
+  const [y, m, d] = civilFromEpochDays(days);
+  if (y >= 100) return new Date(y, m - 1, d, 0, 0, 0, ms);
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(y, m - 1, d);
+  date.setHours(0, 0, 0, ms);
+  return date;
+}
+
+// Abstand Wandzeit - UTC je Tag, direkt adressiert über die unteren Bits der Tagesnummer (16384 Tage, gut 44
+// Jahre ohne Überschneidung; 128 KB, erst bei Bedarf angelegt). JS rechnet Abstände in ganzen Millisekunden, sie
+// passen in Int32. Ein Tag kommt nur in den Cache, wenn der Abstand zu Beginn und am Ende gleich ist; Tage mit
+// Zeitumstellung gehen immer den genauen Weg. (Zwei Umstellungen am selben Tag, die sich aufheben, sind nicht
+// abgedeckt; das kommt in tzdata nicht vor.)
+const DAY_CACHE_BITS = 14;
+const DAY_CACHE_MASK = (1 << DAY_CACHE_BITS) - 1;
+const NO_DAY = -0x80000000;
+let cachedDay: Int32Array | undefined;
+let cachedOffset: Int32Array | undefined;
+let cachedTz: string | undefined = process.env.TZ;
+
+/** Cache der lokalen Abstände leeren, falls sich process.env.TZ geändert hat (Aufruf je Ausführung, nicht je Wert). */
+export function checkLocalTimeZone(): void {
+  const tz = process.env.TZ;
+  if (tz !== cachedTz) {
+    cachedTz = tz;
+    cachedDay?.fill(NO_DAY);
+  }
+}
+
+function localDateSlow(days: number, ms: number): Date {
+  const wall = days * MS_PER_DAY;
+  const start = wall - exactLocalDate(days, 0).getTime();
+  const end = wall + MS_PER_DAY - 1 - exactLocalDate(days, MS_PER_DAY - 1).getTime();
+  if (start !== end) return exactLocalDate(days, ms);
+  if (!cachedDay || !cachedOffset) {
+    cachedDay = new Int32Array(DAY_CACHE_MASK + 1).fill(NO_DAY);
+    cachedOffset = new Int32Array(DAY_CACHE_MASK + 1);
+  }
+  cachedDay[days & DAY_CACHE_MASK] = days;
+  cachedOffset[days & DAY_CACHE_MASK] = start;
+  return new Date(wall + ms - start);
+}
+
 /** Wandzeit als lokale Zeit (wie `new Date(y, m, d, ...)`); Bruchteile unter einer Millisekunde entfallen. */
 export function timestampToLocalDate(mjd: number, units: number): Date {
-  const [y, m, d] = civilFromEpochDays(mjd - MJD_UNIX_EPOCH);
+  const days = mjd - MJD_UNIX_EPOCH;
   const ms = Math.floor(units / 10);
-  const date = new Date(2000, m - 1, d, 0, 0, 0, ms);
-  if (y !== 2000) date.setFullYear(y, m - 1, d);
-  return date;
+  if (cachedDay !== undefined && cachedDay[days & DAY_CACHE_MASK] === days) {
+    return new Date(days * MS_PER_DAY + ms - (cachedOffset as Int32Array)[days & DAY_CACHE_MASK]);
+  }
+  return localDateSlow(days, ms);
 }
 
 /** Zeitpunkt (UTC) als Date; Bruchteile unter einer Millisekunde entfallen. */
