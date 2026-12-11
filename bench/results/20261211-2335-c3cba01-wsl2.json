@@ -1,0 +1,1604 @@
+{
+  "date": "2026-12-11T22:35:16.827Z",
+  "commit": "c3cba01",
+  "dirty": false,
+  "host": "wsl2",
+  "quick": false,
+  "environment": {
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "cpu": "AMD Ryzen 9 7950X 16-Core Processor",
+    "logicalCpus": 32,
+    "memoryGb": 23,
+    "node": "v24.22.1",
+    "dotnetSdk": "10.0.401",
+    "server": "firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen)",
+    "dotnetPacketSize": 32767
+  },
+  "tcpConnectMedianMs": 0.29890350000000865,
+  "scenarios": [
+    {
+      "id": "B1",
+      "title": "Verbindung aufbauen + trennen (ohne Pool)",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "connect",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 100,
+            "cols": []
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 100605952,
+          "stats": {
+            "medianMs": 839.69373,
+            "p95Ms": 865.0397772,
+            "minMs": 820.872413,
+            "maxMs": 865.620709,
+            "timesMs": [
+              839.69373,
+              865.620709,
+              833.715609,
+              820.872413,
+              862.71605
+            ],
+            "warmupMs": [
+              1004.658136,
+              897.914567
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "connect",
+          "checksum": {
+            "rows": 100,
+            "cols": []
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 114008064,
+          "stats": {
+            "medianMs": 797.5748399999998,
+            "p95Ms": 814.2985082000001,
+            "minMs": 787.5157330000002,
+            "maxMs": 815.608612,
+            "timesMs": [
+              815.608612,
+              792.197224,
+              797.5748399999998,
+              809.0580930000006,
+              787.5157330000002
+            ],
+            "warmupMs": [
+              805.5931190000001,
+              812.5873059999999
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "connect",
+          "checksum": {
+            "rows": 100,
+            "cols": []
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 107192320,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 1207.4284099999995,
+            "p95Ms": 1223.9256638000004,
+            "minMs": 1187.2011360000001,
+            "maxMs": 1226.5943640000005,
+            "timesMs": [
+              1187.2011360000001,
+              1213.2508630000002,
+              1204.315114,
+              1226.5943640000005,
+              1207.4284099999995
+            ],
+            "warmupMs": [
+              1268.389374,
+              1227.2166490000002
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "connect",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:128:17)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        }
+      ]
+    },
+    {
+      "id": "B2",
+      "title": "SELECT 1 FROM RDB$DATABASE, vorbereitet",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "arrays",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 10000,
+            "cols": [
+              "00002710"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 94502912,
+          "stats": {
+            "medianMs": 7709.712996,
+            "p95Ms": 7791.0194679999995,
+            "minMs": 7622.403444,
+            "maxMs": 7810.1393,
+            "timesMs": [
+              7622.403444,
+              7709.712996,
+              7714.54014,
+              7810.1393,
+              7674.376103
+            ],
+            "warmupMs": [
+              7544.959852,
+              7617.285981
+            ]
+          },
+          "wireAsExpected": true,
+          "regression": {
+            "previousMedianMs": 6704.155489,
+            "changePct": 14.99901827530541
+          }
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 10000,
+            "cols": [
+              "00002710"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 108052480,
+          "stats": {
+            "medianMs": 3172.7788280000004,
+            "p95Ms": 3241.0748770000014,
+            "minMs": 3164.8736440000002,
+            "maxMs": 3248.4769370000013,
+            "timesMs": [
+              3164.8736440000002,
+              3172.7788280000004,
+              3248.4769370000013,
+              3171.8070659999976,
+              3211.4666370000014
+            ],
+            "warmupMs": [
+              3296.7926220000004,
+              3198.6797260000003
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 10000,
+            "cols": [
+              "00002710"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 100700160,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 6352.799275000001,
+            "p95Ms": 6495.1703872,
+            "minMs": 6291.634874000003,
+            "maxMs": 6530.335150999999,
+            "timesMs": [
+              6354.511332,
+              6530.335150999999,
+              6352.799275000001,
+              6324.006354999998,
+              6291.634874000003
+            ],
+            "warmupMs": [
+              6318.363779,
+              6234.883020000001
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true,
+          "regression": {
+            "previousMedianMs": 5642.294856999997,
+            "changePct": 12.592472318573211
+          }
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "arrays",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:155:17)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        }
+      ]
+    },
+    {
+      "id": "B3",
+      "title": "1 Mio. Zeilen x 10 gemischte Spalten",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "cursor",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 98836480,
+          "stats": {
+            "medianMs": 3583.24564,
+            "p95Ms": 3652.0562738,
+            "minMs": 3553.237196,
+            "maxMs": 3666.586665,
+            "timesMs": [
+              3666.586665,
+              3575.159751,
+              3583.24564,
+              3593.934709,
+              3553.237196
+            ],
+            "warmupMs": [
+              3951.910272,
+              3566.365984
+            ]
+          },
+          "wireAsExpected": true,
+          "regression": {
+            "previousMedianMs": 3190.645294,
+            "changePct": 12.304731796363711
+          }
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 112095232,
+          "stats": {
+            "medianMs": 2199.1634790000007,
+            "p95Ms": 2208.8866138000003,
+            "minMs": 2195.0638099999996,
+            "maxMs": 2210.70679,
+            "timesMs": [
+              2210.70679,
+              2198.9070110000002,
+              2199.1634790000007,
+              2195.0638099999996,
+              2201.605909
+            ],
+            "warmupMs": [
+              2192.271396,
+              2287.732189
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 737009664,
+          "stats": {
+            "medianMs": 2437.785886999998,
+            "p95Ms": 2525.0451623999998,
+            "minMs": 2432.640152,
+            "maxMs": 2542.1644969999998,
+            "timesMs": [
+              2542.1644969999998,
+              2456.567823999999,
+              2432.640152,
+              2433.531569999999,
+              2437.785886999998
+            ],
+            "warmupMs": [
+              2513.716395,
+              2498.9523710000003
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true,
+          "regression": {
+            "previousMedianMs": 2163.911183,
+            "changePct": 12.656466963690448
+          }
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "objects",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 709521408,
+          "stats": {
+            "medianMs": 2520.131103999999,
+            "p95Ms": 2579.5116543999993,
+            "minMs": 2412.1730890000017,
+            "maxMs": 2586.246966999999,
+            "timesMs": [
+              2552.570404,
+              2520.131103999999,
+              2507.838702000001,
+              2586.246966999999,
+              2412.1730890000017
+            ],
+            "warmupMs": [
+              2620.1794640000003,
+              2517.450645
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true,
+          "regression": {
+            "previousMedianMs": 2397.833321,
+            "changePct": 5.100345463086464
+          }
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 116891648,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 3713.4222649999992,
+            "p95Ms": 3759.316082800001,
+            "minMs": 3639.534233999999,
+            "maxMs": 3767.396474000001,
+            "timesMs": [
+              3639.534233999999,
+              3713.4222649999992,
+              3767.396474000001,
+              3656.739304999999,
+              3726.9945179999995
+            ],
+            "warmupMs": [
+              3819.519599,
+              3699.428177
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true,
+          "regression": {
+            "previousMedianMs": 3219.0308479999985,
+            "changePct": 15.358393266320158
+          }
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 724443136,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 3684.6925379999993,
+            "p95Ms": 3732.0623655999993,
+            "minMs": 3630.829302000002,
+            "maxMs": 3741.938039999999,
+            "timesMs": [
+              3741.938039999999,
+              3662.3842060000006,
+              3692.559668,
+              3684.6925379999993,
+              3630.829302000002
+            ],
+            "warmupMs": [
+              4447.21373,
+              3986.035051
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "objects",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 721874944,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 3854.131371999998,
+            "p95Ms": 3964.578822,
+            "minMs": 3812.7429460000003,
+            "maxMs": 3987.418598,
+            "timesMs": [
+              3812.7429460000003,
+              3873.2197179999985,
+              3854.131371999998,
+              3836.8002560000023,
+              3987.418598
+            ],
+            "warmupMs": [
+              4087.508373,
+              3851.3881460000002
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "cursor",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:62:11)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "arrays",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:62:11)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "objects",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:62:11)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        }
+      ]
+    },
+    {
+      "id": "B4",
+      "title": "100.000 Zeilen x 50 Spalten",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "cursor",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "6fbe40e5",
+              "9c3730d6",
+              "83e21cbf",
+              "0d91b503",
+              "5998cd86",
+              "8b0f1bd7",
+              "dd7a8065",
+              "6f48c9c6",
+              "9ad4ef3d",
+              "df2825fe",
+              "c8bc60d8",
+              "c11ae456",
+              "b28faacc",
+              "2e911107",
+              "20d31fde",
+              "c8c6b03a",
+              "e9a9e626",
+              "1ea1e9f6",
+              "842270f7",
+              "17698ae4",
+              "16e3e52b",
+              "cd1834e1",
+              "9871aece",
+              "fa6fb5d4",
+              "9cbc6ec3",
+              "b58c442b",
+              "e5c37e7d",
+              "0615b787",
+              "f5af517d",
+              "1e6491a7",
+              "a365d187",
+              "94166a5b",
+              "df3a021b",
+              "4d0a0b87",
+              "a9866ccf",
+              "3891e5fd",
+              "4f60a886",
+              "b1147361",
+              "cb4e0ee9",
+              "78a2482b",
+              "936441a3",
+              "cceed856",
+              "6d7ed8ab",
+              "951d18b9",
+              "b4f2b6b2",
+              "080a664a",
+              "77308208",
+              "c7266275",
+              "5cfa0435",
+              "0ec6f424"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 99430400,
+          "stats": {
+            "medianMs": 1305.937632,
+            "p95Ms": 1432.9734406,
+            "minMs": 1206.03701,
+            "maxMs": 1447.993904,
+            "timesMs": [
+              1447.993904,
+              1372.891587,
+              1305.937632,
+              1206.03701,
+              1216.016979
+            ],
+            "warmupMs": [
+              1787.788092,
+              1315.863577
+            ]
+          },
+          "wireAsExpected": true,
+          "regression": {
+            "previousMedianMs": 1117.980338,
+            "changePct": 16.812218212732088
+          }
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "6fbe40e5",
+              "9c3730d6",
+              "83e21cbf",
+              "0d91b503",
+              "5998cd86",
+              "8b0f1bd7",
+              "dd7a8065",
+              "6f48c9c6",
+              "9ad4ef3d",
+              "df2825fe",
+              "c8bc60d8",
+              "c11ae456",
+              "b28faacc",
+              "2e911107",
+              "20d31fde",
+              "c8c6b03a",
+              "e9a9e626",
+              "1ea1e9f6",
+              "842270f7",
+              "17698ae4",
+              "16e3e52b",
+              "cd1834e1",
+              "9871aece",
+              "fa6fb5d4",
+              "9cbc6ec3",
+              "b58c442b",
+              "e5c37e7d",
+              "0615b787",
+              "f5af517d",
+              "1e6491a7",
+              "a365d187",
+              "94166a5b",
+              "df3a021b",
+              "4d0a0b87",
+              "a9866ccf",
+              "3891e5fd",
+              "4f60a886",
+              "b1147361",
+              "cb4e0ee9",
+              "78a2482b",
+              "936441a3",
+              "cceed856",
+              "6d7ed8ab",
+              "951d18b9",
+              "b4f2b6b2",
+              "080a664a",
+              "77308208",
+              "c7266275",
+              "5cfa0435",
+              "0ec6f424"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 113393664,
+          "stats": {
+            "medianMs": 697.7638499999998,
+            "p95Ms": 763.4265363999998,
+            "minMs": 674.3134030000001,
+            "maxMs": 772.8300169999998,
+            "timesMs": [
+              772.8300169999998,
+              725.8126139999999,
+              691.8369700000003,
+              697.7638499999998,
+              674.3134030000001
+            ],
+            "warmupMs": [
+              736.131331,
+              727.8767180000001
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "6fbe40e5",
+              "9c3730d6",
+              "83e21cbf",
+              "0d91b503",
+              "5998cd86",
+              "8b0f1bd7",
+              "dd7a8065",
+              "6f48c9c6",
+              "9ad4ef3d",
+              "df2825fe",
+              "c8bc60d8",
+              "c11ae456",
+              "b28faacc",
+              "2e911107",
+              "20d31fde",
+              "c8c6b03a",
+              "e9a9e626",
+              "1ea1e9f6",
+              "842270f7",
+              "17698ae4",
+              "16e3e52b",
+              "cd1834e1",
+              "9871aece",
+              "fa6fb5d4",
+              "9cbc6ec3",
+              "b58c442b",
+              "e5c37e7d",
+              "0615b787",
+              "f5af517d",
+              "1e6491a7",
+              "a365d187",
+              "94166a5b",
+              "df3a021b",
+              "4d0a0b87",
+              "a9866ccf",
+              "3891e5fd",
+              "4f60a886",
+              "b1147361",
+              "cb4e0ee9",
+              "78a2482b",
+              "936441a3",
+              "cceed856",
+              "6d7ed8ab",
+              "951d18b9",
+              "b4f2b6b2",
+              "080a664a",
+              "77308208",
+              "c7266275",
+              "5cfa0435",
+              "0ec6f424"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 448790528,
+          "stats": {
+            "medianMs": 883.6560470000004,
+            "p95Ms": 920.8199399999999,
+            "minMs": 743.0401470000006,
+            "maxMs": 927.6521859999998,
+            "timesMs": [
+              893.4909560000003,
+              927.6521859999998,
+              883.6560470000004,
+              770.7749039999999,
+              743.0401470000006
+            ],
+            "warmupMs": [
+              916.388487,
+              889.8291040000001
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true,
+          "regression": {
+            "previousMedianMs": 743.1428860000001,
+            "changePct": 18.907960184658258
+          }
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "6fbe40e5",
+              "9c3730d6",
+              "83e21cbf",
+              "0d91b503",
+              "5998cd86",
+              "8b0f1bd7",
+              "dd7a8065",
+              "6f48c9c6",
+              "9ad4ef3d",
+              "df2825fe",
+              "c8bc60d8",
+              "c11ae456",
+              "b28faacc",
+              "2e911107",
+              "20d31fde",
+              "c8c6b03a",
+              "e9a9e626",
+              "1ea1e9f6",
+              "842270f7",
+              "17698ae4",
+              "16e3e52b",
+              "cd1834e1",
+              "9871aece",
+              "fa6fb5d4",
+              "9cbc6ec3",
+              "b58c442b",
+              "e5c37e7d",
+              "0615b787",
+              "f5af517d",
+              "1e6491a7",
+              "a365d187",
+              "94166a5b",
+              "df3a021b",
+              "4d0a0b87",
+              "a9866ccf",
+              "3891e5fd",
+              "4f60a886",
+              "b1147361",
+              "cb4e0ee9",
+              "78a2482b",
+              "936441a3",
+              "cceed856",
+              "6d7ed8ab",
+              "951d18b9",
+              "b4f2b6b2",
+              "080a664a",
+              "77308208",
+              "c7266275",
+              "5cfa0435",
+              "0ec6f424"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 119844864,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 952.8331740000003,
+            "p95Ms": 983.5770299999998,
+            "minMs": 942.8069839999998,
+            "maxMs": 987.1208379999998,
+            "timesMs": [
+              987.1208379999998,
+              969.4017979999999,
+              952.8331740000003,
+              942.8069839999998,
+              950.2782000000007
+            ],
+            "warmupMs": [
+              986.270417,
+              957.3482430000001
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "6fbe40e5",
+              "9c3730d6",
+              "83e21cbf",
+              "0d91b503",
+              "5998cd86",
+              "8b0f1bd7",
+              "dd7a8065",
+              "6f48c9c6",
+              "9ad4ef3d",
+              "df2825fe",
+              "c8bc60d8",
+              "c11ae456",
+              "b28faacc",
+              "2e911107",
+              "20d31fde",
+              "c8c6b03a",
+              "e9a9e626",
+              "1ea1e9f6",
+              "842270f7",
+              "17698ae4",
+              "16e3e52b",
+              "cd1834e1",
+              "9871aece",
+              "fa6fb5d4",
+              "9cbc6ec3",
+              "b58c442b",
+              "e5c37e7d",
+              "0615b787",
+              "f5af517d",
+              "1e6491a7",
+              "a365d187",
+              "94166a5b",
+              "df3a021b",
+              "4d0a0b87",
+              "a9866ccf",
+              "3891e5fd",
+              "4f60a886",
+              "b1147361",
+              "cb4e0ee9",
+              "78a2482b",
+              "936441a3",
+              "cceed856",
+              "6d7ed8ab",
+              "951d18b9",
+              "b4f2b6b2",
+              "080a664a",
+              "77308208",
+              "c7266275",
+              "5cfa0435",
+              "0ec6f424"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 445947904,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 1147.112806,
+            "p95Ms": 1192.1405728,
+            "minMs": 1040.862595,
+            "maxMs": 1195.554763,
+            "timesMs": [
+              1040.862595,
+              1060.3102600000002,
+              1178.4838119999995,
+              1147.112806,
+              1195.554763
+            ],
+            "warmupMs": [
+              1266.959258,
+              1043.5824870000001
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "cursor",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:62:11)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "arrays",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:62:11)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        }
+      ]
+    },
+    {
+      "id": "B5",
+      "title": "100.000 Zeilen einfügen (Batch-API)",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "batch",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "000186a0"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 243314688,
+          "stats": {
+            "medianMs": 9619.785953,
+            "p95Ms": 9678.4908314,
+            "minMs": 9594.93596,
+            "maxMs": 9681.53962,
+            "timesMs": [
+              9619.785953,
+              9666.295677,
+              9681.53962,
+              9609.083881,
+              9594.93596
+            ],
+            "warmupMs": [
+              6926.298704,
+              9659.362674
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "batch",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "000186a0"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 297254912,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 1224.7528059999995,
+            "p95Ms": 1261.5293098,
+            "minMs": 1215.7621739999995,
+            "maxMs": 1265.09641,
+            "timesMs": [
+              1265.09641,
+              1247.2609089999996,
+              1224.7528059999995,
+              1215.7621739999995,
+              1220.386015
+            ],
+            "warmupMs": [
+              1438.469853,
+              1316.204562
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "batch",
+          "unsupported": "keine Batch-API im Treiber"
+        }
+      ]
+    },
+    {
+      "id": "B6w",
+      "title": "BLOB 100 MiB schreiben",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "stream",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 104857600,
+            "cols": [
+              "a9bafea7"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 512380928,
+          "stats": {
+            "medianMs": 3040.615545,
+            "p95Ms": 3080.665636,
+            "minMs": 2991.295973,
+            "maxMs": 3085.787118,
+            "timesMs": [
+              3085.787118,
+              2991.295973,
+              3060.179708,
+              3040.615545,
+              3027.506732
+            ],
+            "warmupMs": [
+              3269.237848,
+              2992.396135
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "stream",
+          "checksum": {
+            "rows": 104857600,
+            "cols": [
+              "a9bafea7"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 260603904,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 2440.6652280000017,
+            "p95Ms": 2510.957129200001,
+            "minMs": 2402.051136,
+            "maxMs": 2511.362237000001,
+            "timesMs": [
+              2417.9102649999995,
+              2402.051136,
+              2509.336698000001,
+              2511.362237000001,
+              2440.6652280000017
+            ],
+            "warmupMs": [
+              2527.6740809999997,
+              2425.41384
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "stream",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:206:17)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        }
+      ]
+    },
+    {
+      "id": "B6r",
+      "title": "BLOB 100 MiB lesen",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "stream",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 104857600,
+            "cols": [
+              "a9bafea7"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 512409600,
+          "stats": {
+            "medianMs": 1382.330639,
+            "p95Ms": 1412.0789656,
+            "minMs": 1364.132081,
+            "maxMs": 1415.566173,
+            "timesMs": [
+              1382.330639,
+              1398.130136,
+              1369.637564,
+              1364.132081,
+              1415.566173
+            ],
+            "warmupMs": [
+              1408.989467,
+              1412.00751
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "stream",
+          "checksum": {
+            "rows": 104857600,
+            "cols": [
+              "a9bafea7"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 257892352,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 793.6024840000009,
+            "p95Ms": 813.6788683999999,
+            "minMs": 786.450855,
+            "maxMs": 814.249186,
+            "timesMs": [
+              787.1059230000001,
+              814.249186,
+              811.3975979999996,
+              786.450855,
+              793.6024840000009
+            ],
+            "warmupMs": [
+              888.8919509999996,
+              796.251526
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "stream",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:206:17)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        }
+      ]
+    },
+    {
+      "id": "B7",
+      "title": "1.000 kleine Queries parallel über Pool (Größe 10)",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "arrays",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 1000,
+            "cols": [
+              "3b8fdbe3"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 102268928,
+          "stats": {
+            "medianMs": 387.832798,
+            "p95Ms": 389.0743608,
+            "minMs": 363.79811,
+            "maxMs": 389.169388,
+            "timesMs": [
+              363.79811,
+              381.078378,
+              389.169388,
+              388.694252,
+              387.832798
+            ],
+            "warmupMs": [
+              459.935775,
+              369.880129
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 1000,
+            "cols": [
+              "3b8fdbe3"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 121421824,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 238.38559099999998,
+            "p95Ms": 243.91279899999995,
+            "minMs": 235.22672899999998,
+            "maxMs": 245.19993599999998,
+            "timesMs": [
+              238.38559099999998,
+              235.35969499999987,
+              235.22672899999998,
+              245.19993599999998,
+              238.76425099999983
+            ],
+            "warmupMs": [
+              318.500003,
+              246.53455900000006
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "arrays",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:277:17)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        }
+      ]
+    },
+    {
+      "id": "B8",
+      "title": "B3 mit Wire Encryption (Arc4)",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "cursor",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "Arc4",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 99213312,
+          "stats": {
+            "medianMs": 4124.819435,
+            "p95Ms": 4163.40975,
+            "minMs": 4052.280892,
+            "maxMs": 4167.220017,
+            "timesMs": [
+              4124.819435,
+              4148.168682,
+              4088.409696,
+              4052.280892,
+              4167.220017
+            ],
+            "warmupMs": [
+              4665.152276,
+              4216.004847
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "Arc4",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 115601408,
+          "stats": {
+            "medianMs": 3895.36032,
+            "p95Ms": 4494.1017500000025,
+            "minMs": 3829.273597999998,
+            "maxMs": 4633.724001000002,
+            "timesMs": [
+              3895.36032,
+              3864.0638670000008,
+              3829.273597999998,
+              3935.6127460000025,
+              4633.724001000002
+            ],
+            "warmupMs": [
+              3865.946064,
+              3987.5870919999998
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "cursor",
+          "error": "Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/crypt/lib/libfbclient.so'.\n- libtommath.so.1: cannot open shared object file: No such file or directory\n    at new ClientImpl (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:52:26)\n    at createNativeClient (/home/connor/fastfirebird/node_modules/node-firebird-driver-native/dist/lib/client.js:46:12)\n    at client (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:37:10)\n    at Object.setup (file:///home/connor/fastfirebird/bench/node/drivers/driver-native.ts:62:11)\n    at main (file:///home/connor/fastfirebird/bench/node/run-one.ts:63:27)"
+        }
+      ]
+    }
+  ]
+}
