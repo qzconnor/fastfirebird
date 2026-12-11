@@ -74,7 +74,7 @@ Versionen sind festgeschrieben und werden bei jedem Lauf in `BENCHMARKS.md` und 
 | Firebird-Server (Docker) | `firebirdsql/firebird:5.0.4` | **einzige** Server-Version für die Benchmarks B1–B8 |
 | | `firebirdsql/firebird:4.0.7`, `:3.0.14` | nur Integrations- und Oracle-Tests |
 | .NET | .NET 10 (LTS), Release-Build | |
-| `FirebirdSql.Data.FirebirdClient` | 10.3.4 | spricht höchstens Protokoll 16 und als Wire Encryption nur Arc4 (NETProvider: `Client/Managed/ProtocolsSupported.cs`, `Client/Managed/FirebirdNetworkHandlingWrapper.cs`) |
+| `FirebirdSql.Data.FirebirdClient` | 10.3.4 | spricht höchstens Protokoll 16 und als Wire Encryption nur Arc4 (NETProvider: `Client/Managed/ProtocolsSupported.cs`, `Client/Managed/FirebirdNetworkHandlingWrapper.cs`). In den Benchmarks mit `PacketSize=32767` (Maximum, Standard 8192), siehe unten |
 | BenchmarkDotNet | 0.15.8 | |
 | Node.js | 24 (LTS) für Benchmarks, Tests zusätzlich auf 22 | |
 | `node-firebird` | 2.25.0 | Vergleichswert |
@@ -85,7 +85,7 @@ Versionen sind festgeschrieben und werden bei jedem Lauf in `BENCHMARKS.md` und 
 Die Benchmarks laufen auf **zwei Hosts** gegen denselben Server-Container (Docker Desktop mit WSL2-Backend):
 
 1. **Windows**, direkt auf dem Host.
-2. **Linux in WSL2** (Ubuntu). Eigene Arbeitskopie im Linux-Dateisystem, nicht unter `/mnt/f/...`: Native Module müssen für Linux gebaut werden, und Dateizugriffe über `/mnt` sind langsam. Die Arbeitskopie holt den Stand per `git pull` aus dem Windows-Repo. Node 24, .NET-10-SDK und `libfbclient` werden dort separat installiert.
+2. **Linux in WSL2** (Ubuntu). Eigene Arbeitskopie im Linux-Dateisystem, nicht unter `/mnt/f/...`: Native Module müssen für Linux gebaut werden, und Dateizugriffe über `/mnt` sind langsam. Die Arbeitskopie holt per git genau den Commit, auf dem das Windows-Repo steht (`bench/setup/wsl.sh`); nicht committete Änderungen werden dort also nicht gemessen. Node 24, .NET-10-SDK und `libfbclient` werden dort separat installiert.
 
 Jeder Host bekommt eine eigene Ergebnistabelle. Der Netzwerkweg zum Container unterscheidet sich zwischen den Hosts, deshalb misst der Runner je Host zusätzlich die Dauer eines reinen TCP-Verbindungsaufbaus zum Server-Port und gibt sie mit aus. Unterschiede zwischen den Tabellen bei B1, B2 und B7 sind zu erwarten und für sich kein Treiberproblem.
 
@@ -95,8 +95,15 @@ Jeder Host bekommt eine eigene Ergebnistabelle. Der Netzwerkweg zum Container un
 - B8 läuft mit **Arc4**, weil der .NET-Treiber nur Arc4 kann; der eigene Treiber bietet in B8 deshalb nur Arc4 an. Zusätzlich gibt es die Info-Zeile **B8c** (Node mit ChaCha) ohne Akzeptanzkriterium.
 - `WireCompression = false`; kein Szenario nutzt Kompression.
 - Page-Cache so groß, dass die Tabellen von B3 und B4 vollständig hineinpassen; vor den Messungen läuft ein Aufwärmdurchgang. Gemessen werden Treiber und Netzwerk, nicht die Platte.
+- Forced Writes sind für die Benchmark-Datenbank aus (`gfix -write async`). Sonst misst B6w vor allem das `fsync` des Docker-Volumes (gemessen: .NET 4,4 s statt 1,3 s für 10 MiB).
+- Der Runner hält während des ganzen Laufs eine untätige Verbindung zur Benchmark-Datenbank offen (`bench/setup/keeper.ts`). Ohne sie öffnet Firebird die Datenbank bei jedem Verbindungsaufbau neu und schließt sie beim Trennen wieder: gemessen +50 ms je Verbindung in B1 (64 ms statt 15 ms), dazu ein leerer Seitencache zu Beginn jedes Szenarios. B1 soll den Client messen, nicht das Öffnen der Datenbank.
 - Einstellungen über `FIREBIRD_CONF_<Schlüssel>` im Compose-File (vom Image unterstützt). Die wirksame `firebird.conf` landet pro Lauf im Ergebnis-JSON.
 - Alle Benchmark- und Oracle-Prozesse laufen mit `TZ=UTC`.
+
+### Einstellungen der Clients
+
+- **.NET** mit `PacketSize=32767` (`bench/scenarios.json`, Schlüssel `dotnet`). Mit dem Standardwert 8192 holt FirebirdClient BLOBs in kleinen Segmenten und ist in B6 deutlich langsamer (gemessen bei 10 MiB: B6w 1,02 s statt 0,45 s, B6r 1,28 s statt 0,31 s; B3 680 ms statt 630 ms). Das Ziel soll gegen ein gut eingestelltes .NET gelten, nicht gegen dessen Standardwerte.
+- Die Vergleichstreiber laufen mit den Einstellungen, die ihre Dokumentation für die jeweilige Aufgabe vorsieht (z. B. Segmentgröße 65535 für BLOBs bei `node-firebird`). Abweichungen vom Szenario stehen als Hinweis in der Ergebnistabelle.
 
 ---
 

@@ -118,6 +118,7 @@ public static class Config
             Dialect = 3,
             Pooling = pooling,
             WireCrypt = crypt,
+            PacketSize = Root["dotnet"]!["packetSize"]!.GetValue<int>(),
         };
         if (pooling)
         {

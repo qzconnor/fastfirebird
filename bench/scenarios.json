@@ -11,6 +11,10 @@
     "password": "masterkey",
     "charset": "UTF8"
   },
+  "dotnet": {
+    "$comment": "Einstellungen des .NET-Treibers. PacketSize 32767 ist das Maximum (Standard 8192); mit dem Standard wäre .NET in B6 um Faktor 2-4 langsamer, das Ziel soll gegen ein gut eingestelltes .NET gelten.",
+    "packetSize": 32767
+  },
   "measure": {
     "warmup": 2,
     "iterations": 5
