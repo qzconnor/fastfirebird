@@ -3,17 +3,19 @@
 Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht (kein fbclient, keine nativen Addons).
 Ziel, Regeln und Meilensteine: [HANDOVER.md](HANDOVER.md). Messergebnisse: [BENCHMARKS.md](BENCHMARKS.md).
 
-Stand: Meilenstein M3. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), führt SQL mit Parametern in
-Transaktionen aus und liest alle Datentypen von Firebird 3 bis 5: als Objekte, Arrays, über Cursor mit Vorausabruf,
-Zeilenansicht ohne Objekt je Zeile oder spaltenweise in Typed Arrays. Das Korrektheits-Oracle stimmt Feld für Feld
-mit dem .NET-Treiber überein. Noch nicht da: Leitungsverschlüsselung (M4), BLOB-Streams und Batch (M5), Pool (M6).
+Stand: Meilenstein M4. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), verschlüsselt die Leitung (ChaCha64,
+ChaCha, Arc4) und komprimiert sie auf Wunsch (zlib), führt SQL mit Parametern in Transaktionen aus und liest alle
+Datentypen von Firebird 3 bis 5: als Objekte, Arrays, über Cursor mit Vorausabruf, Zeilenansicht ohne Objekt je Zeile
+oder spaltenweise in Typed Arrays. Er läuft gegen Server mit unveränderter firebird.conf (WireCrypt = Required). Das
+Korrektheits-Oracle stimmt Feld für Feld mit dem .NET-Treiber überein. Noch nicht da: BLOB-Streams und Batch (M5),
+Pool (M6).
 
 ## Voraussetzungen
 
 - Node 24 (Tests auch auf Node 22), .NET SDK 10, Docker Desktop (unter Windows mit WSL2-Backend)
 - `npm ci`
 
-## Verwendung (Stand M3)
+## Verwendung (Stand M4)
 
 ```ts
 import { connect, FirebirdError } from 'fastfirebird';
@@ -69,6 +71,22 @@ Anweisungen halten in Firebird Existenzsperren auf ihre Tabellen; `DROP TABLE` �
 bis sie freigegeben sind (`db.clearStatementCache()`). Vor DDL auf derselben Verbindung leert der Treiber den Cache
 selbst. `codegen: false` schaltet die Zeilendecoder per `new Function` ab (Content-Security-Policy).
 
+Leitungsverschlüsselung und Kompression wie `WireCrypt`, `WireCryptPlugin` und `WireCompression` in firebird.conf:
+
+```ts
+const db = await connect({
+  ...ziel,
+  wireCrypt: 'required',          // Standard 'enabled': verschlüsselt, wenn der Server es erlaubt; 'disabled': nie
+  wireCryptPlugins: ['ChaCha64'], // Standard ChaCha64, ChaCha, Arc4 (FB 3 kann nur Arc4)
+  wireCompression: true,          // Standard false
+});
+console.log(db.wireCryptPlugin, db.wireCompression); // 'ChaCha64' true
+```
+
+Verschlüsselt wird mit dem Sitzungsschlüssel der Srp-Anmeldung; Legacy_Auth liefert keinen, dann bleibt die Leitung
+unverschlüsselt (mit `'required'` scheitert die Verbindung). `'disabled'` scheitert an Servern mit `WireCrypt =
+Required`, der Voreinstellung von Firebird.
+
 Darstellung der Werte (Option `values` bei `connect` oder je Aufruf):
 
 | Typ | Standard | Alternativen |
@@ -102,9 +120,12 @@ node scripts/gen-timezones.ts     # src/types/timezones.ts aus TimeZones.h neu e
 ## Server
 
 ```sh
-npm run db:up      # Firebird 3.0.14 / 4.0.7 / 5.0.4 auf Port 3053 / 3054 / 3055
+npm run db:up      # Firebird 3.0.14 / 4.0.7 / 5.0.4 auf Port 3053 / 3054 / 3055, dazu 5.0.4 mit Werkseinstellungen auf 3056
 npm run db:down
 ```
+
+Die Server auf 3053 bis 3055 erlauben Verschlüsselung, verlangen sie aber nicht (`WireCrypt = Enabled`, so wählt der
+Client wie bei den Benchmarks); der Server auf 3056 läuft mit unveränderter firebird.conf (`WireCrypt = Required`).
 
 ## Benchmarks
 
