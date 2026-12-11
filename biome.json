@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["src/**", "test/**", "bench/**/*.ts", "*.ts", "*.json", "!bench/results", "!bench/dotnet"]
+    "includes": ["src/**", "test/**", "bench/**/*.ts", "*.ts", "*.json", "!bench/results", "!bench/dotnet", "!test/oracle/expected"]
   },
   "formatter": {
     "enabled": true,
