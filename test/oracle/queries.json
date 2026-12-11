@@ -1,0 +1,150 @@
+{
+  "$comment": "Korrektheits-Oracle (HANDOVER.md): bench/dotnet (Modus oracle) und der Node-Treiber führen diese Queries aus und schreiben das Ergebnis in der JSON-Normalform. minVersion = kleinste Firebird-Hauptversion, die die Query unterstützt.",
+  "queries": [
+    {
+      "id": "smallint-integer-limits",
+      "minVersion": 3,
+      "sql": "SELECT CAST(-32768 AS SMALLINT) AS s_min, CAST(32767 AS SMALLINT) AS s_max, CAST(-2147483648 AS INTEGER) AS i_min, CAST(2147483647 AS INTEGER) AS i_max, CAST(0 AS INTEGER) AS i_zero FROM RDB$DATABASE"
+    },
+    {
+      "id": "bigint-limits",
+      "minVersion": 3,
+      "sql": "SELECT CAST('-9223372036854775808' AS BIGINT) AS b_min, CAST('9223372036854775807' AS BIGINT) AS b_max, CAST(9007199254740991 AS BIGINT) AS b_js_max, CAST(9007199254740992 AS BIGINT) AS b_js_max_plus1, CAST(-9007199254740993 AS BIGINT) AS b_js_min_minus2 FROM RDB$DATABASE"
+    },
+    {
+      "id": "nulls-all-types",
+      "minVersion": 3,
+      "sql": "SELECT CAST(NULL AS SMALLINT) AS n_smallint, CAST(NULL AS INTEGER) AS n_integer, CAST(NULL AS BIGINT) AS n_bigint, CAST(NULL AS FLOAT) AS n_float, CAST(NULL AS DOUBLE PRECISION) AS n_double, CAST(NULL AS NUMERIC(18,4)) AS n_numeric, CAST(NULL AS VARCHAR(10)) AS n_varchar, CAST(NULL AS CHAR(5)) AS n_char, CAST(NULL AS BOOLEAN) AS n_boolean, CAST(NULL AS DATE) AS n_date, CAST(NULL AS TIME) AS n_time, CAST(NULL AS TIMESTAMP) AS n_timestamp, CAST(NULL AS BLOB SUB_TYPE TEXT) AS n_blob_text, CAST(NULL AS BLOB SUB_TYPE BINARY) AS n_blob_bin FROM RDB$DATABASE"
+    },
+    {
+      "id": "float-double",
+      "minVersion": 3,
+      "sql": "SELECT CAST(3.14 AS FLOAT) AS f_pi, CAST(-1.5 AS FLOAT) AS f_neg, CAST(0.1 AS DOUBLE PRECISION) AS d_tenth, CAST(1 AS DOUBLE PRECISION) / 3 AS d_third, CAST('1.7976931348623157e308' AS DOUBLE PRECISION) AS d_max, CAST('2.2250738585072014e-308' AS DOUBLE PRECISION) AS d_min_normal, CAST('-0' AS DOUBLE PRECISION) AS d_neg_zero FROM RDB$DATABASE"
+    },
+    {
+      "id": "double-denormal",
+      "minVersion": 3,
+      "sql": "SELECT CAST('4.9e-324' AS DOUBLE PRECISION) AS d_denormal FROM RDB$DATABASE"
+    },
+    {
+      "id": "numeric-decimal",
+      "minVersion": 3,
+      "sql": "SELECT CAST(-0.05 AS NUMERIC(9,4)) AS n_neg_small, CAST(12345.67 AS NUMERIC(9,2)) AS n_int32, CAST(-12345.67 AS DECIMAL(18,2)) AS n_dec, CAST('999999999999999.999' AS NUMERIC(18,3)) AS n_big, CAST('-922337203685477.5808' AS NUMERIC(18,4)) AS n_int64_min, CAST(1.5 AS NUMERIC(4,1)) AS n_smallint, CAST(-7 AS NUMERIC(9,0)) AS n_scale0, CAST(0 AS NUMERIC(18,4)) AS n_zero FROM RDB$DATABASE"
+    },
+    {
+      "id": "strings-basic",
+      "minVersion": 3,
+      "sql": "SELECT '' AS s_empty, 'abc' AS s_ascii, 'äöü€' AS s_umlaut_euro, '😀🚀' AS s_emoji, 'é' AS s_combining, CAST('x' AS CHAR(5)) AS c_padded, CAST('ä' AS CHAR(3) CHARACTER SET UTF8) AS c_utf8_padded, CAST('' AS CHAR(2)) AS c_empty, CAST('abc' AS VARCHAR(10)) AS v_short FROM RDB$DATABASE"
+    },
+    {
+      "id": "strings-charsets",
+      "minVersion": 3,
+      "sql": "SELECT CAST('Grüße 5€ „x“' AS VARCHAR(20) CHARACTER SET WIN1252) AS s_win1252, CAST('Grüße' AS VARCHAR(10) CHARACTER SET ISO8859_1) AS s_latin1, CAST('Привет' AS VARCHAR(10) CHARACTER SET WIN1251) AS s_win1251, CAST('abc' AS CHAR(5) CHARACTER SET ASCII) AS c_ascii, CAST('abc' AS VARCHAR(5) CHARACTER SET NONE) AS v_none, CAST('Ж' AS CHAR(2) CHARACTER SET UNICODE_FSS) AS c_fss FROM RDB$DATABASE"
+    },
+    {
+      "id": "octets",
+      "minVersion": 3,
+      "sql": "SELECT CAST(X'00FF10AB' AS VARCHAR(4) CHARACTER SET OCTETS) AS o_varchar, CAST(X'DEAD' AS CHAR(4) CHARACTER SET OCTETS) AS o_char_padded, CAST(X'' AS VARCHAR(4) CHARACTER SET OCTETS) AS o_empty FROM RDB$DATABASE"
+    },
+    {
+      "id": "string-max-utf8",
+      "minVersion": 3,
+      "sql": "SELECT CAST(RPAD('', 8191, 'é') AS VARCHAR(8191) CHARACTER SET UTF8) AS v_max_utf8 FROM RDB$DATABASE"
+    },
+    {
+      "id": "string-max-win1252",
+      "minVersion": 3,
+      "sql": "SELECT CAST(RPAD('', 32765, 'x') AS VARCHAR(32765) CHARACTER SET WIN1252) AS v_max_win1252 FROM RDB$DATABASE"
+    },
+    {
+      "id": "boolean",
+      "minVersion": 3,
+      "sql": "SELECT TRUE AS b_true, FALSE AS b_false, CAST(NULL AS BOOLEAN) AS b_null FROM RDB$DATABASE"
+    },
+    {
+      "id": "dates",
+      "minVersion": 3,
+      "sql": "SELECT DATE '0001-01-01' AS d_min, DATE '9999-12-31' AS d_max, DATE '1858-11-17' AS d_mjd_zero, DATE '1970-01-01' AS d_epoch, DATE '2024-02-29' AS d_leap, DATE '1600-03-01' AS d_old FROM RDB$DATABASE"
+    },
+    {
+      "id": "times",
+      "minVersion": 3,
+      "sql": "SELECT TIME '00:00:00' AS t_midnight, TIME '23:59:59.9999' AS t_max, TIME '12:34:56.1234' AS t_frac, TIME '00:00:00.0001' AS t_tick FROM RDB$DATABASE"
+    },
+    {
+      "id": "timestamps",
+      "minVersion": 3,
+      "sql": "SELECT TIMESTAMP '0001-01-01 00:00:00' AS ts_min, TIMESTAMP '9999-12-31 23:59:59.9999' AS ts_max, TIMESTAMP '1969-12-31 23:59:59.9999' AS ts_pre_epoch, TIMESTAMP '2024-03-31 02:30:00' AS ts_dst_gap_eu, TIMESTAMP '2024-10-27 02:30:00' AS ts_dst_overlap_eu, TIMESTAMP '2000-01-01 12:00:00.0500' AS ts_frac FROM RDB$DATABASE"
+    },
+    {
+      "id": "blobs",
+      "minVersion": 3,
+      "sql": "SELECT CAST('Text-BLOB mit Umlauten äöü und 😀' AS BLOB SUB_TYPE TEXT) AS bl_text, CAST(X'DEADBEEF00' AS BLOB SUB_TYPE BINARY) AS bl_binary, CAST('' AS BLOB SUB_TYPE TEXT) AS bl_empty FROM RDB$DATABASE"
+    },
+    {
+      "id": "multi-row",
+      "minVersion": 3,
+      "sql": "SELECT 1 AS id, CAST('a' AS VARCHAR(5)) AS s, CAST(NULL AS INTEGER) AS n FROM RDB$DATABASE UNION ALL SELECT 2, 'bb', 5 FROM RDB$DATABASE UNION ALL SELECT 3, '', -5 FROM RDB$DATABASE"
+    },
+    {
+      "id": "system-metadata",
+      "minVersion": 3,
+      "sql": "SELECT FIRST 3 RDB$RELATION_NAME, RDB$SYSTEM_FLAG FROM RDB$RELATIONS WHERE RDB$SYSTEM_FLAG = 1 ORDER BY RDB$RELATION_NAME"
+    },
+    {
+      "id": "expressions",
+      "minVersion": 3,
+      "sql": "SELECT 7/2 AS int_div, 7.0/2 AS num_div, CAST(7 AS DOUBLE PRECISION)/2 AS dbl_div, CHAR_LENGTH('😀') AS len_emoji, OCTET_LENGTH('😀') AS octets_emoji FROM RDB$DATABASE"
+    },
+    {
+      "id": "int128",
+      "minVersion": 4,
+      "sql": "SELECT CAST('170141183460469231731687303715884105727' AS INT128) AS i_max, CAST('-170141183460469231731687303715884105728' AS INT128) AS i_min, CAST(0 AS INT128) AS i_zero, CAST(-1 AS INT128) AS i_neg1 FROM RDB$DATABASE"
+    },
+    {
+      "id": "numeric-int128",
+      "minVersion": 4,
+      "sql": "SELECT CAST('12345.6789' AS NUMERIC(38,4)) AS n38_small, CAST('-0.0001' AS NUMERIC(38,4)) AS n38_neg, CAST('1234567890123456789012345.678' AS NUMERIC(38,3)) AS n38_28digits FROM RDB$DATABASE"
+    },
+    {
+      "id": "decfloat16",
+      "minVersion": 4,
+      "sql": "SELECT CAST('1.0' AS DECFLOAT(16)) AS df_cohort1, CAST('1.00' AS DECFLOAT(16)) AS df_cohort2, CAST('-0' AS DECFLOAT(16)) AS df_neg_zero, CAST('9.999999999999999E+384' AS DECFLOAT(16)) AS df_max, CAST('1E-398' AS DECFLOAT(16)) AS df_tiny, CAST('-123.456' AS DECFLOAT(16)) AS df_neg FROM RDB$DATABASE"
+    },
+    {
+      "id": "decfloat34",
+      "minVersion": 4,
+      "sql": "SELECT CAST('1234567890123456789012345678901234' AS DECFLOAT(34)) AS df_full, CAST('9.999999999999999999999999999999999E+6144' AS DECFLOAT(34)) AS df_max, CAST('1E-6176' AS DECFLOAT(34)) AS df_tiny, CAST('0.000' AS DECFLOAT(34)) AS df_zero_exp FROM RDB$DATABASE"
+    },
+    {
+      "id": "decfloat-specials",
+      "minVersion": 4,
+      "sql": "SELECT CAST('NaN' AS DECFLOAT(16)) AS df16_nan, CAST('-Inf' AS DECFLOAT(16)) AS df16_neg_inf, CAST('Inf' AS DECFLOAT(34)) AS df34_inf, CAST('sNaN' AS DECFLOAT(34)) AS df34_snan FROM RDB$DATABASE"
+    },
+    {
+      "id": "timestamp-tz",
+      "minVersion": 4,
+      "sql": "SELECT TIMESTAMP '2024-03-31 01:30:00 Europe/Berlin' AS tstz_region, TIMESTAMP '2024-06-01 12:00:00 +05:30' AS tstz_offset, TIMESTAMP '2024-01-01 00:00:00 UTC' AS tstz_utc, TIMESTAMP '2024-10-27 02:30:00 Europe/Berlin' AS tstz_overlap FROM RDB$DATABASE"
+    },
+    {
+      "id": "time-tz",
+      "minVersion": 4,
+      "sql": "SELECT TIME '10:00:00 America/New_York' AS ttz_region, TIME '23:59:59.9999 -03:00' AS ttz_offset, TIME '00:00:00 +14:00' AS ttz_max_offset FROM RDB$DATABASE"
+    },
+    {
+      "id": "binary-varbinary",
+      "minVersion": 4,
+      "sql": "SELECT CAST(X'0102' AS VARBINARY(4)) AS vb, CAST(X'01' AS BINARY(3)) AS b_padded FROM RDB$DATABASE"
+    },
+    {
+      "id": "error-division-by-zero",
+      "minVersion": 3,
+      "sql": "SELECT 1/0 AS x FROM RDB$DATABASE"
+    },
+    {
+      "id": "error-unknown-table",
+      "minVersion": 3,
+      "sql": "SELECT * FROM table_that_does_not_exist"
+    }
+  ]
+}
