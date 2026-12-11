@@ -74,69 +74,69 @@ Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 4
 
 </details>
 
-### Linux (WSL2): 11.12.2026 23:35, Commit `c3cba01`
+### Linux (WSL2): 12.12.2026 00:12, Commit `d6e1954`
 
-Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 23 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,30 ms. Rohdaten: [`20261211-2335-c3cba01-wsl2.json`](bench/results/20261211-2335-c3cba01-wsl2.json)
+Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 23 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,29 ms. Rohdaten: [`20261212-0012-d6e1954-wsl2.json`](bench/results/20261212-0012-d6e1954-wsl2.json)
 
 | Szenario | Modus | .NET | fastfirebird | Verhältnis | Ziel | Ziel erreicht? |
 |---|---|---:|---:|---:|---:|:---:|
-| B1 Verbindung aufbauen + trennen (ohne Pool) | connect | 839,7 ms | 797,6 ms | ×0,95 | ≤ 1,00 | ✅ |
-| B2 SELECT 1 FROM RDB$DATABASE, vorbereitet | arrays | 7.710 ms | 3.173 ms | ×0,41 | ≤ 1,00 | ✅ |
-| B3 1 Mio. Zeilen x 10 gemischte Spalten | cursor | 3.583 ms | 2.199 ms | ×0,61 | ≤ 1,00 | ✅ |
-| B3 1 Mio. Zeilen x 10 gemischte Spalten | arrays | 3.583 ms | 2.438 ms | ×0,68 | ≤ 1,30 | ✅ |
-| B3 1 Mio. Zeilen x 10 gemischte Spalten | objects | 3.583 ms | 2.520 ms | ×0,70 | – | nur Doku |
-| B4 100.000 Zeilen x 50 Spalten | cursor | 1.306 ms | 697,8 ms | ×0,53 | ≤ 1,00 | ✅ |
-| B4 100.000 Zeilen x 50 Spalten | arrays | 1.306 ms | 883,7 ms | ×0,68 | ≤ 1,30 | ✅ |
-| B5 100.000 Zeilen einfügen (Batch-API) | batch | 9.620 ms | noch nicht | – | ≤ 1,00 | – |
-| B6w BLOB 100 MiB schreiben | stream | 3.041 ms | noch nicht | – | ≤ 1,00 | – |
-| B6r BLOB 100 MiB lesen | stream | 1.382 ms | noch nicht | – | ≤ 1,00 | – |
-| B7 1.000 kleine Queries parallel über Pool (Größe 10) | arrays | 387,8 ms | noch nicht | – | ≤ 1,00 | – |
-| B8 B3 mit Wire Encryption (Arc4) | cursor | 4.125 ms | noch nicht | – | ≤ 1,00 | – |
+| B1 Verbindung aufbauen + trennen (ohne Pool) | connect | 876,9 ms | 833,2 ms | ×0,95 | ≤ 1,00 | ✅ |
+| B2 SELECT 1 FROM RDB$DATABASE, vorbereitet | arrays | 8.173 ms | 3.214 ms | ×0,39 | ≤ 1,00 | ✅ |
+| B3 1 Mio. Zeilen x 10 gemischte Spalten | cursor | 3.622 ms | 2.210 ms | ×0,61 | ≤ 1,00 | ✅ |
+| B3 1 Mio. Zeilen x 10 gemischte Spalten | arrays | 3.622 ms | 2.525 ms | ×0,70 | ≤ 1,30 | ✅ |
+| B3 1 Mio. Zeilen x 10 gemischte Spalten | objects | 3.622 ms | 2.631 ms | ×0,73 | – | nur Doku |
+| B4 100.000 Zeilen x 50 Spalten | cursor | 1.291 ms | 598,6 ms | ×0,46 | ≤ 1,00 | ✅ |
+| B4 100.000 Zeilen x 50 Spalten | arrays | 1.291 ms | 674,5 ms | ×0,52 | ≤ 1,30 | ✅ |
+| B5 100.000 Zeilen einfügen (Batch-API) | batch | 9.680 ms | noch nicht | – | ≤ 1,00 | – |
+| B6w BLOB 100 MiB schreiben | stream | 3.063 ms | noch nicht | – | ≤ 1,00 | – |
+| B6r BLOB 100 MiB lesen | stream | 1.398 ms | noch nicht | – | ≤ 1,00 | – |
+| B7 1.000 kleine Queries parallel über Pool (Größe 10) | arrays | 374,9 ms | noch nicht | – | ≤ 1,00 | – |
+| B8 B3 mit Wire Encryption (Arc4) | cursor | 4.135 ms | noch nicht | – | ≤ 1,00 | – |
 
 <details><summary>Alle Clients mit p95, Speicher und Prüfsummen</summary>
 
 | Szenario | Client | Modus | Median | p95 | Verhältnis zu .NET | Spitzen-RSS | Prüfsumme | Hinweise |
 |---|---|---|---:|---:|---:|---:|:---:|---|
-| B1 | .NET FirebirdClient 10.3.4.0 | connect | 839,7 ms | 865,0 ms | – | 96 MB | Referenz |  |
-| B1 | fastfirebird 0.0.0 | connect | 797,6 ms | 814,3 ms | ×0,95 | 109 MB | ✅ |  |
-| B1 | node-firebird 2.25.0 | connect | 1.207 ms | 1.224 ms | ×1,44 | 102 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B1 | node-firebird-driver-native 3.7.1 | connect | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B2 | .NET FirebirdClient 10.3.4.0 | arrays | 7.710 ms | 7.791 ms | – | 90 MB | Referenz | ⚠ 15,0 % langsamer als zuvor (6.704 ms) |
-| B2 | fastfirebird 0.0.0 | arrays | 3.173 ms | 3.241 ms | ×0,41 | 103 MB | ✅ |  |
-| B2 | node-firebird 2.25.0 | arrays | 6.353 ms | 6.495 ms | ×0,82 | 96 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 12,6 % langsamer als zuvor (5.642 ms) |
-| B2 | node-firebird-driver-native 3.7.1 | arrays | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B3 | .NET FirebirdClient 10.3.4.0 | cursor | 3.583 ms | 3.652 ms | – | 94 MB | Referenz | ⚠ 12,3 % langsamer als zuvor (3.191 ms) |
-| B3 | fastfirebird 0.0.0 | cursor | 2.199 ms | 2.209 ms | ×0,61 | 107 MB | ✅ |  |
-| B3 | fastfirebird 0.0.0 | arrays | 2.438 ms | 2.525 ms | ×0,68 | 703 MB | ✅ | ⚠ 12,7 % langsamer als zuvor (2.164 ms) |
-| B3 | fastfirebird 0.0.0 | objects | 2.520 ms | 2.580 ms | ×0,70 | 677 MB | ✅ | ⚠ 5,1 % langsamer als zuvor (2.398 ms) |
-| B3 | node-firebird 2.25.0 | cursor | 3.713 ms | 3.759 ms | ×1,04 | 111 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 15,4 % langsamer als zuvor (3.219 ms) |
-| B3 | node-firebird 2.25.0 | arrays | 3.685 ms | 3.732 ms | ×1,03 | 691 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B3 | node-firebird 2.25.0 | objects | 3.854 ms | 3.965 ms | ×1,08 | 688 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B3 | node-firebird-driver-native 3.7.1 | cursor | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B3 | node-firebird-driver-native 3.7.1 | arrays | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B3 | node-firebird-driver-native 3.7.1 | objects | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B4 | .NET FirebirdClient 10.3.4.0 | cursor | 1.306 ms | 1.433 ms | – | 95 MB | Referenz | ⚠ 16,8 % langsamer als zuvor (1.118 ms) |
-| B4 | fastfirebird 0.0.0 | cursor | 697,8 ms | 763,4 ms | ×0,53 | 108 MB | ✅ |  |
-| B4 | fastfirebird 0.0.0 | arrays | 883,7 ms | 920,8 ms | ×0,68 | 428 MB | ✅ | ⚠ 18,9 % langsamer als zuvor (743,1 ms) |
-| B4 | node-firebird 2.25.0 | cursor | 952,8 ms | 983,6 ms | ×0,73 | 114 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B4 | node-firebird 2.25.0 | arrays | 1.147 ms | 1.192 ms | ×0,88 | 425 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B4 | node-firebird-driver-native 3.7.1 | cursor | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B4 | node-firebird-driver-native 3.7.1 | arrays | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B5 | .NET FirebirdClient 10.3.4.0 | batch | 9.620 ms | 9.678 ms | – | 232 MB | Referenz |  |
-| B5 | node-firebird 2.25.0 | batch | 1.225 ms | 1.262 ms | ×0,13 | 283 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B1 | .NET FirebirdClient 10.3.4.0 | connect | 876,9 ms | 898,6 ms | – | 96 MB | Referenz |  |
+| B1 | fastfirebird 0.0.0 | connect | 833,2 ms | 851,8 ms | ×0,95 | 107 MB | ✅ |  |
+| B1 | node-firebird 2.25.0 | connect | 1.180 ms | 1.229 ms | ×1,35 | 99 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B1 | node-firebird-driver-native 3.7.1 | connect | 813,7 ms | 897,7 ms | ×0,93 | 90 MB | ✅ |  |
+| B2 | .NET FirebirdClient 10.3.4.0 | arrays | 8.173 ms | 8.254 ms | – | 90 MB | Referenz | ⚠ 6,0 % langsamer als zuvor (7.710 ms) |
+| B2 | fastfirebird 0.0.0 | arrays | 3.214 ms | 3.362 ms | ×0,39 | 102 MB | ✅ |  |
+| B2 | node-firebird 2.25.0 | arrays | 6.464 ms | 6.515 ms | ×0,79 | 93 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B2 | node-firebird-driver-native 3.7.1 | arrays | 6.928 ms | 6.968 ms | ×0,85 | 93 MB | ✅ |  |
+| B3 | .NET FirebirdClient 10.3.4.0 | cursor | 3.622 ms | 3.629 ms | – | 94 MB | Referenz |  |
+| B3 | fastfirebird 0.0.0 | cursor | 2.210 ms | 2.237 ms | ×0,61 | 106 MB | ✅ |  |
+| B3 | fastfirebird 0.0.0 | arrays | 2.525 ms | 2.558 ms | ×0,70 | 704 MB | ✅ |  |
+| B3 | fastfirebird 0.0.0 | objects | 2.631 ms | 2.634 ms | ×0,73 | 677 MB | ✅ |  |
+| B3 | node-firebird 2.25.0 | cursor | 3.977 ms | 3.996 ms | ×1,10 | 109 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 7,1 % langsamer als zuvor (3.713 ms) |
+| B3 | node-firebird 2.25.0 | arrays | 4.116 ms | 4.286 ms | ×1,14 | 688 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 11,7 % langsamer als zuvor (3.685 ms) |
+| B3 | node-firebird 2.25.0 | objects | 4.378 ms | 4.514 ms | ×1,21 | 694 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 13,6 % langsamer als zuvor (3.854 ms) |
+| B3 | node-firebird-driver-native 3.7.1 | cursor | 64.886 ms | 67.049 ms | ×17,91 | 677 MB | ✅ |  |
+| B3 | node-firebird-driver-native 3.7.1 | arrays | 65.437 ms | 68.181 ms | ×18,06 | 701 MB | ✅ |  |
+| B3 | node-firebird-driver-native 3.7.1 | objects | 68.708 ms | 72.390 ms | ×18,97 | 878 MB | ✅ |  |
+| B4 | .NET FirebirdClient 10.3.4.0 | cursor | 1.291 ms | 1.342 ms | – | 96 MB | Referenz |  |
+| B4 | fastfirebird 0.0.0 | cursor | 598,6 ms | 610,2 ms | ×0,46 | 107 MB | ✅ |  |
+| B4 | fastfirebird 0.0.0 | arrays | 674,5 ms | 676,1 ms | ×0,52 | 436 MB | ✅ |  |
+| B4 | node-firebird 2.25.0 | cursor | 801,8 ms | 818,4 ms | ×0,62 | 113 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B4 | node-firebird 2.25.0 | arrays | 898,3 ms | 904,0 ms | ×0,70 | 428 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B4 | node-firebird-driver-native 3.7.1 | cursor | 6.111 ms | 6.346 ms | ×4,73 | 415 MB | ✅ |  |
+| B4 | node-firebird-driver-native 3.7.1 | arrays | 6.006 ms | 6.161 ms | ×4,65 | 415 MB | ✅ |  |
+| B5 | .NET FirebirdClient 10.3.4.0 | batch | 9.680 ms | 9.703 ms | – | 234 MB | Referenz |  |
+| B5 | node-firebird 2.25.0 | batch | 1.080 ms | 1.092 ms | ×0,11 | 286 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
 | B5 | node-firebird-driver-native 3.7.1 | batch | – | – | – | – | – | nicht unterstützt: keine Batch-API im Treiber |
-| B6w | .NET FirebirdClient 10.3.4.0 | stream | 3.041 ms | 3.081 ms | – | 489 MB | Referenz |  |
-| B6w | node-firebird 2.25.0 | stream | 2.441 ms | 2.511 ms | ×0,80 | 249 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B6w | node-firebird-driver-native 3.7.1 | stream | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B6r | .NET FirebirdClient 10.3.4.0 | stream | 1.382 ms | 1.412 ms | – | 489 MB | Referenz |  |
-| B6r | node-firebird 2.25.0 | stream | 793,6 ms | 813,7 ms | ×0,57 | 246 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B6r | node-firebird-driver-native 3.7.1 | stream | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B7 | .NET FirebirdClient 10.3.4.0 | arrays | 387,8 ms | 389,1 ms | – | 98 MB | Referenz |  |
-| B7 | node-firebird 2.25.0 | arrays | 238,4 ms | 243,9 ms | ×0,61 | 116 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B7 | node-firebird-driver-native 3.7.1 | arrays | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/plain/lib/libfbclient.s |
-| B8 | .NET FirebirdClient 10.3.4.0 | cursor | 4.125 ms | 4.163 ms | – | 95 MB | Referenz |  |
-| B8 | node-firebird 2.25.0 | cursor | 3.895 ms | 4.494 ms | ×0,94 | 110 MB | ✅ |  |
-| B8 | node-firebird-driver-native 3.7.1 | cursor | – | – | – | – | – | Fehler: Error: Cannot load Firebird client library: '/home/connor/fastfirebird/.tools/fbclient-linux-x64/crypt/lib/libfbclient.s |
+| B6w | .NET FirebirdClient 10.3.4.0 | stream | 3.063 ms | 3.098 ms | – | 490 MB | Referenz |  |
+| B6w | node-firebird 2.25.0 | stream | 2.142 ms | 2.166 ms | ×0,70 | 248 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B6w | node-firebird-driver-native 3.7.1 | stream | 2.250 ms | 2.500 ms | ×0,73 | 193 MB | ✅ |  |
+| B6r | .NET FirebirdClient 10.3.4.0 | stream | 1.398 ms | 1.411 ms | – | 489 MB | Referenz |  |
+| B6r | node-firebird 2.25.0 | stream | 676,4 ms | 683,9 ms | ×0,48 | 250 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B6r | node-firebird-driver-native 3.7.1 | stream | 607,0 ms | 613,3 ms | ×0,43 | 191 MB | ✅ |  |
+| B7 | .NET FirebirdClient 10.3.4.0 | arrays | 374,9 ms | 376,3 ms | – | 98 MB | Referenz |  |
+| B7 | node-firebird 2.25.0 | arrays | 203,4 ms | 205,1 ms | ×0,54 | 118 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B7 | node-firebird-driver-native 3.7.1 | arrays | 423,5 ms | 425,7 ms | ×1,13 | 115 MB | ✅ | Pool im Adapter (Treiber hat keinen) |
+| B8 | .NET FirebirdClient 10.3.4.0 | cursor | 4.135 ms | 4.396 ms | – | 94 MB | Referenz |  |
+| B8 | node-firebird 2.25.0 | cursor | 3.331 ms | 3.334 ms | ×0,81 | 113 MB | ✅ |  |
+| B8 | node-firebird-driver-native 3.7.1 | cursor | 65.005 ms | 65.104 ms | ×15,72 | 678 MB | ✅ |  |
 
 </details>
 
@@ -144,6 +144,7 @@ Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 
 
 | Datum | Commit | Host | Datei |
 |---|---|---|---|
+| 12.12.2026 00:12 | `d6e1954` | Linux (WSL2) | [20261212-0012-d6e1954-wsl2.json](bench/results/20261212-0012-d6e1954-wsl2.json) |
 | 11.12.2026 23:35 | `c3cba01` | Linux (WSL2) | [20261211-2335-c3cba01-wsl2.json](bench/results/20261211-2335-c3cba01-wsl2.json) |
 | 11.12.2026 22:51 | `c3cba01` | Windows | [20261211-2251-c3cba01-windows.json](bench/results/20261211-2251-c3cba01-windows.json) |
 | 11.12.2026 21:29 | `6dcdde9` | Linux (WSL2) | [20261211-2129-6dcdde9-wsl2.json](bench/results/20261211-2129-6dcdde9-wsl2.json) |
@@ -181,7 +182,7 @@ _Analysen, Profile und Ursachen für verfehlte Ziele (bleibt beim Neuerzeugen er
 - **Blockgröße:** Standard 400 Zeilen. In B3 sind 800 bis 3.200 Zeilen je Block unter Windows 5 bis 10 % schneller (weniger `op_fetch`-Schreibvorgänge, je ~34 µs), B4 bleibt gleich. Eine Blockgröße nach gemessener Zeilengröße ist ein Kandidat für M7.
 - **Statement-Cache:** vorhanden, aber standardmäßig aus (Existenzsperren, siehe HANDOVER.md) und in B2–B4 ohne Wirkung; B2 benutzt ohnehin eine vorbereitete Anweisung. Er ist für B7 (M6) gedacht.
 - **Schwankung zwischen den Läufen:** Unter WSL2 waren in diesem Lauf alle Clients einschließlich .NET 12 bis 17 % langsamer als im M2-Lauf (z. B. .NET B3 3.191 → 3.583 ms). Die ⚠-Hinweise in der Tabelle kommen daher, die Verhältnisse bleiben vergleichbar. Unter Windows liegt der Spitzen-RSS aller Node-Clients um ~50 MB höher als im M2-Lauf, auch bei Treibern, die sich nicht geändert haben (node-firebird B1: 98 → 148 MB). Die Ursache ist nicht untersucht.
-- **node-firebird-driver-native unter WSL2:** Das native Addon wird jetzt gebaut (build-essential). `libfbclient.so` aus dem Firebird-5-Paket lädt aber nicht, weil `libtommath.so.1` fehlt; Firebird 4 und 5 erwarten sie vom System (`sudo apt install libtommath1`). Bis dahin steht der Treiber in der WSL2-Tabelle als Fehler.
+- **node-firebird-driver-native unter WSL2:** Das native Addon braucht `build-essential`, `libfbclient.so` aus dem Firebird-5-Paket zusätzlich `libtommath.so.1` vom System (`sudo apt install libtommath1`; der Adapter und `bench/setup/wsl.sh` melden, wenn sie fehlt). Mit beidem wurde die komplette Suite unter WSL2 mit Commit `d6e1954` wiederholt (Treiber und Szenarien unverändert gegenüber `c3cba01`; Werte von fastfirebird und .NET im Rahmen des Rauschens, B4 cursor diesmal ×0,46). Der Treiber läuft dort, ist aber beim Lesen vieler Zeilen sehr langsam: B3 cursor 64,9 s (×17,9 zu .NET; unter Windows 19,9 s, ×3,5), B4 cursor 6,1 s (×4,7), B8 65,0 s. B1, B2 und die BLOB-Szenarien liegen im üblichen Bereich. Ursache nicht untersucht (der Treiber ist nur Vergleichswert).
 
 ### M2, 11.12.2026: SQL (B2–B4), Stand vor jeder Optimierung
 
