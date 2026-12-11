@@ -7,7 +7,7 @@
 // - A, B und M werden als Hexadezimaltext übertragen, das Salz als Text gehasht.
 
 import { createHash, randomBytes } from 'node:crypto';
-import { bigFromBytes, bigFromHex, bigToBytes, bigToHex, mod, modPow } from './bigint.ts';
+import { bigFromBytes, bigFromHex, bigToBytes, bigToHex, mod, modPow, modPowFast } from './bigint.ts';
 
 /** Primzahl N der Gruppe (srp.cpp: primeStr), 1024 Bit. */
 export const SRP_PRIME = BigInt(
@@ -113,7 +113,7 @@ export class SrpClient {
   /** @param privateKey nur für Tests; sonst 128 Zufallsbytes mod N (srp.cpp: RemotePassword()). */
   constructor(privateKey?: bigint) {
     this.privateKey = privateKey ?? bigFromBytes(randomBytes(SRP_KEY_SIZE)) % SRP_PRIME;
-    this.publicKey = modPow(SRP_GENERATOR, this.privateKey, SRP_PRIME);
+    this.publicKey = modPowFast(SRP_GENERATOR, this.privateKey, SRP_PRIME);
   }
 
   /** Daten der ersten Nachricht: A als Hexadezimaltext (srp.cpp: genClientKey). */
@@ -131,10 +131,10 @@ export class SrpClient {
     if (mod(B, N) === 0n) throw new SrpError('SRP: ungültiger Serverschlüssel');
     const u = srpScramble(this.publicKey, B);
     const x = srpUserHash(login, server.salt, password);
-    const kgx = (SRP_K * modPow(SRP_GENERATOR, x, N)) % N;
+    const kgx = (SRP_K * modPowFast(SRP_GENERATOR, x, N)) % N;
     const diff = mod(B - kgx, N);
     const aux = (this.privateKey + ((u * x) % N)) % N;
-    const secret = modPow(diff, aux, N);
+    const secret = modPowFast(diff, aux, N);
     const sessionKey = sha1(stripped(secret));
 
     const n2 = bigFromBytes(sha1(Buffer.from(login, 'utf8')));

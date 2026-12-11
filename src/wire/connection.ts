@@ -61,15 +61,19 @@ export interface WireConnectOptions {
   connectTimeout?: number;
 }
 
+let identity: { osUser: string; host: string } | undefined;
+
 /** Name des Betriebssystem-Benutzers und Rechners für den Server (MON$ATTACHMENTS), wie inet.cpp kleingeschrieben. */
 function clientIdentity(): { osUser: string; host: string } {
+  if (identity) return identity;
   let osUser = '';
   try {
     osUser = userInfo().username;
   } catch {
     // ohne Benutzerkonto (z. B. Container mit fremder UID)
   }
-  return { osUser: osUser.toLowerCase(), host: hostname().toLowerCase() };
+  identity = { osUser: osUser.toLowerCase(), host: hostname().toLowerCase() };
+  return identity;
 }
 
 export class WireConnection {
@@ -113,10 +117,22 @@ export class WireConnection {
   static async open(options: WireConnectOptions): Promise<WireConnection> {
     const plugins = options.plugins.filter(isSupportedPlugin);
     if (plugins.length === 0) throw new Error(`Keines der Auth-Plugins wird unterstützt: ${options.plugins.join(', ')}`);
-    const socket = await WireSocket.connect({ host: options.host, port: options.port, connectTimeout: options.connectTimeout });
+    const connecting = WireSocket.connect({ host: options.host, port: options.port, connectTimeout: options.connectTimeout });
+    // Erste Plugin-Daten (Srp: A = g^a, ~0,5 ms CPU) berechnen, während der TCP-Aufbau läuft.
+    let plugin: ClientAuthPlugin;
+    let first: { data: Buffer };
     try {
-      let plugin = createAuthPlugin(plugins[0], options.credentials);
-      const first = plugin.authenticate(EMPTY);
+      plugin = createAuthPlugin(plugins[0], options.credentials);
+      first = plugin.authenticate(EMPTY);
+    } catch (e) {
+      connecting.then(
+        (s) => s.close(),
+        () => {},
+      );
+      throw e;
+    }
+    const socket = await connecting;
+    try {
       const { osUser, host } = clientIdentity();
       const userId = new ConnectUserId()
         .string(CNCT_login, options.user)

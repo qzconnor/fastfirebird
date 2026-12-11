@@ -3,7 +3,7 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { bigFromBytes, bigToBytes, mod, modPow } from '../../src/auth/bigint.ts';
+import { bigFromBytes, bigToBytes, mod, modPow, modPowFast } from '../../src/auth/bigint.ts';
 import { normalizeLogin } from '../../src/auth/login.ts';
 import { parseSrpServerData, SRP_GENERATOR, SRP_INTERNALS, SRP_PRIME, SrpClient, SrpError, type SrpHash } from '../../src/auth/srp.ts';
 
@@ -65,6 +65,25 @@ describe('modPow', () => {
       expect(modPow(b, e, N)).toBe(naive(b, e, N));
     }
     expect(modPow(5n, 0n, N)).toBe(1n);
+  });
+
+  it('modPowFast (OpenSSL) stimmt mit BigInt überein, auch an den Rändern', () => {
+    for (let i = 0; i < 20; i++) {
+      const b = big(randomBytes(128));
+      const e = big(randomBytes(1 + i * 6)) % N;
+      expect(modPowFast(b, e, N)).toBe(modPow(b, e, N));
+    }
+    // Ränder, die OpenSSL ablehnt: Basis 0, 1, N-1, Exponent 0; Basis größer als N
+    for (const [b, e] of [
+      [0n, 5n],
+      [1n, 5n],
+      [N - 1n, 3n],
+      [N + 5n, 7n],
+      [2n, 0n],
+      [-3n, 3n],
+    ]) {
+      expect(modPowFast(b, e, N)).toBe(modPow(b, e, N));
+    }
     expect(modPow(-3n, 3n, 7n)).toBe(mod(-27n, 7n));
   });
 });

@@ -134,10 +134,17 @@ export class Attachment {
     return this.wire.closed;
   }
 
-  /** Versionstexte des Servers (isc_info_firebird_version), z. B. ["WI-V5.0.4.1704 Firebird 5.0", ...]. */
+  /**
+   * Informationsabfrage zur Datenbank (op_info_database) mit Kennungen aus inf_pub.h (isc_info_*, fb_info_*).
+   * Liefert je Kennung die rohen Daten der Antwort.
+   */
+  async databaseInfo(items: readonly number[], bufferLength = 1024): Promise<Map<number, Buffer>> {
+    return parseInfo(await this.wire.infoDatabase(Buffer.from([...items, isc_info_end]), bufferLength));
+  }
+
+  /** Versionstexte des Servers (isc_info_firebird_version), z. B. ["LI-V5.0.4.1812 Firebird 5.0", ...]. */
   async serverVersions(): Promise<string[]> {
-    const info = parseInfo(await this.wire.infoDatabase(Buffer.from([isc_info_firebird_version, isc_info_end])));
-    const data = info.get(isc_info_firebird_version);
+    const data = (await this.databaseInfo([isc_info_firebird_version])).get(isc_info_firebird_version);
     return data ? parseStringList(data) : [];
   }
 

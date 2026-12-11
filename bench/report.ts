@@ -5,7 +5,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { repoRoot, TARGETS } from './node/config.ts';
+import { repoRoot, SCENARIO_ORDER, TARGETS } from './node/config.ts';
 import type { BenchRun, ClientResult, ScenarioResult } from './runner.ts';
 
 const OWN_DRIVER = 'fastfirebird';
@@ -103,11 +103,44 @@ function details(run: BenchRun): string[] {
   return lines;
 }
 
-function section(run: BenchRun, file: string): string[] {
+interface RunFile {
+  file: string;
+  run: BenchRun;
+}
+
+/**
+ * Stand eines Hosts: je Szenario das Ergebnis des jüngsten vollen Laufs, der es enthält. So verdrängt ein
+ * Teillauf (z. B. --only B1) die übrigen Szenarien nicht. Ohne vollen Lauf: der jüngste Quick-Lauf.
+ */
+function currentState(ofHost: RunFile[]): { latest: RunFile; run: BenchRun; older: Map<string, { source: RunFile; ids: string[] }> } {
+  const full = ofHost.filter((r) => !r.run.quick);
+  const latest = full.at(-1) ?? ofHost[ofHost.length - 1];
+  if (!full.length) return { latest, run: latest.run, older: new Map() };
+  const scenarios: ScenarioResult[] = [];
+  const older = new Map<string, { source: RunFile; ids: string[] }>();
+  for (const id of SCENARIO_ORDER) {
+    const source = [...full].reverse().find((r) => r.run.scenarios.some((x) => x.id === id));
+    if (!source) continue;
+    scenarios.push(source.run.scenarios.find((x) => x.id === id) as ScenarioResult);
+    if (source !== latest) {
+      const entry = older.get(source.file) ?? { source, ids: [] };
+      entry.ids.push(id);
+      older.set(source.file, entry);
+    }
+  }
+  return { latest, run: { ...latest.run, scenarios }, older };
+}
+
+function section(run: BenchRun, file: string, older: Map<string, { source: RunFile; ids: string[] }> = new Map()): string[] {
   const env = run.environment;
+  const fromOlder = [...older.values()].map(
+    ({ source, ids }) =>
+      `${ids.join(', ')} aus dem Lauf vom ${date(source.run.date)}, Commit \`${source.run.commit}\`${source.run.dirty ? '*' : ''} ([\`${source.file}\`](bench/results/${source.file}))`,
+  );
   return [
     `### ${HOST_LABEL[run.host] ?? run.host}: ${date(run.date)}, Commit \`${run.commit}\`${run.dirty ? ' (mit lokalen Änderungen)' : ''}${run.quick ? ', **Quick-Modus**' : ''}`,
     '',
+    ...(fromOlder.length ? [`Szenarien, die dieser Lauf nicht enthält: ${fromOlder.join('; ')}.`, ''] : []),
     `${env.os}, ${env.cpu} (${env.logicalCpus} logische Kerne, ${env.memoryGb} GB), Node ${env.node}, .NET SDK ${env.dotnetSdk}${env.dotnetPacketSize ? ` (FirebirdClient mit PacketSize ${env.dotnetPacketSize})` : ''}; Server ${env.server}. TCP-Verbindungsaufbau zum Server: Median ${ms(run.tcpConnectMedianMs)}. Rohdaten: [\`${file}\`](bench/results/${file})`,
     '',
     ...overview(run),
@@ -134,9 +167,8 @@ export function writeReport(): void {
   const hosts = [...new Set(runs.map((r) => r.run.host))].sort();
   if (hosts.length === 0) auto.push('_Noch keine Läufe._', '');
   for (const host of hosts) {
-    const ofHost = runs.filter((r) => r.run.host === host);
-    const latest = [...ofHost].reverse().find((r) => !r.run.quick) ?? ofHost[ofHost.length - 1];
-    auto.push(...section(latest.run, latest.file));
+    const { latest, run, older } = currentState(runs.filter((r) => r.run.host === host));
+    auto.push(...section(run, latest.file, older));
   }
   // Quick-Läufe werden nicht eingecheckt (.gitignore) und erscheinen daher nicht im Verlauf
   const history = runs.filter((r) => !r.run.quick).reverse();

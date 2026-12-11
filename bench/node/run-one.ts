@@ -10,6 +10,7 @@ import { type Mode, measure, type ScenarioId } from './config.ts';
 import type { Driver } from './drivers/types.ts';
 
 export const DRIVERS: Record<string, () => Promise<Driver>> = {
+  fastfirebird: async () => (await import('./drivers/fastfirebird.ts')).driver,
   'node-firebird': async () => (await import('./drivers/node-firebird.ts')).driver,
   'node-firebird-driver-native': async () => (await import('./drivers/driver-native.ts')).driver,
 };
