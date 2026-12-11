@@ -25,7 +25,7 @@ import {
   Op,
 } from '../wire/protocol.ts';
 import { Session } from './session.ts';
-import { type Cursor, type CursorOptions, type ExecuteOptions, type QueryResult, Statement } from './statement.ts';
+import { type Cursor, type CursorOptions, type ExecuteOptions, type QueryResult, Statement, type StatementKind } from './statement.ts';
 import { buildTpb, Transaction, type TransactionOptions } from './transaction.ts';
 
 export const VERSION = '0.0.0';
@@ -55,6 +55,14 @@ export interface ConnectOptions {
    * `new Function` verbietet; ohne diese Angabe wird das beim ersten Versuch erkannt.
    */
   codegen?: boolean;
+  /**
+   * Anzahl vorbereiteter Anweisungen, die query() und openCursor() je Verbindung aufbewahren und wiederverwenden
+   * (LRU nach SQL-Text); Standard 0 = aus. Vorsicht: Eine vorbereitete Anweisung hält in Firebird Existenzsperren
+   * auf ihre Tabellen. DROP TABLE über eine andere Verbindung wartet dann (bzw. scheitert mit "object in use"),
+   * bis die Anweisung freigegeben ist, siehe clearStatementCache(). Vor DDL auf derselben Verbindung leert der
+   * Treiber den Cache selbst.
+   */
+  statementCache?: number;
 }
 
 export interface CreateDatabaseOptions extends ConnectOptions {
@@ -104,7 +112,7 @@ async function open(o: ConnectOptions, op: typeof Op.attach | typeof Op.create, 
     const dpb = baseDpb(o, user);
     extend?.(dpb);
     await wire.attach(op, dpb);
-    return new Attachment(new Session(wire, o.charset ?? 'UTF8', o.values, o.codegen ?? true));
+    return new Attachment(new Session(wire, o.charset ?? 'UTF8', o.values, o.codegen ?? true, o.statementCache ?? 0));
   } catch (e) {
     wire.close();
     throw e;
@@ -133,6 +141,9 @@ export interface QueryOptions extends ExecuteOptions {
 
 /** Größe des Info-Puffers bei prepare; reicht er nicht, wird mit isc_info_sql_sqlda_start nachgefragt. */
 const DESCRIBE_BUFFER = 65535;
+
+/** Anweisungen, die der Statement-Cache aufbewahrt (DDL und Transaktionssteuerung nicht). */
+const CACHEABLE = new Set<StatementKind>(['select', 'select-for-update', 'insert', 'update', 'delete', 'execute-procedure']);
 
 export class Attachment {
   private readonly session: Session;
@@ -215,12 +226,14 @@ export class Attachment {
     const own = options.transaction === undefined;
     const transaction = options.transaction ?? (await this.startTransaction());
     try {
-      const statement = await this.prepare(transaction, sql);
+      const statement = await this.acquire(transaction, sql);
       let result: QueryResult<R>;
+      let ok = false;
       try {
         result = await statement.execute<R>(transaction, params, options);
+        ok = true;
       } finally {
-        await statement.close();
+        await this.release(statement, ok);
       }
       if (own) await transaction.commit();
       return result;
@@ -245,11 +258,11 @@ export class Attachment {
     const transaction = options.transaction ?? (await this.startTransaction());
     let statement: Statement | undefined;
     try {
-      statement = await this.prepare(transaction, sql);
+      statement = await this.acquire(transaction, sql);
       const st = statement;
       const cursor = await st.openCursor<R>(transaction, params, options);
       cursor.onClose(async (failed) => {
-        await st.close();
+        await this.release(st, !failed);
         if (own && transaction.active) await (failed ? transaction.rollback() : transaction.commit());
       });
       return cursor;
@@ -260,9 +273,34 @@ export class Attachment {
     }
   }
 
+  /**
+   * Alle Anweisungen im Statement-Cache freigeben, z. B. bevor eine andere Verbindung Tabellen löscht, die sie
+   * benutzen (siehe ConnectOptions.statementCache).
+   */
+  async clearStatementCache(): Promise<void> {
+    const statements = this.session.statements.drain();
+    if (statements.length === 0 || this.session.closed) return;
+    await this.session.run(async (wire) => {
+      for (const st of statements) await st.freeOn(wire);
+    });
+  }
+
   /** Verbindung zur Datenbank trennen. */
   async detach(): Promise<void> {
+    // Der Server gibt beim Trennen alle Anweisungen frei
+    this.session.statements.drain();
     await this.session.run((wire) => wire.detach());
+  }
+
+  /** Anweisung aus dem Statement-Cache oder neu vorbereitet. */
+  private async acquire(transaction: Transaction, sql: string): Promise<Statement> {
+    return this.session.statements.take(sql) ?? (await this.prepare(transaction, sql));
+  }
+
+  /** Anweisung nach query()/openCursor() zurück in den Cache oder freigeben (nach Fehlern immer freigeben). */
+  private async release(statement: Statement, ok: boolean): Promise<void> {
+    const close = ok && CACHEABLE.has(statement.kind) ? this.session.statements.put(statement) : statement;
+    await close?.close();
   }
 
   /** Angemeldete Datenbank löschen; die Verbindung endet damit. */

@@ -293,6 +293,14 @@ export class Statement {
     await this.session.run((wire) => wire.freeStatement(handle, DSQL_drop));
   }
 
+  /** @internal Innerhalb von session.run freigeben (Statement-Cache). */
+  async freeOn(wire: WireConnection): Promise<void> {
+    if (this.handle < 0) return;
+    const handle = this.handle;
+    this.handle = -1;
+    if (!wire.closed) await wire.freeStatement(handle, DSQL_drop);
+  }
+
   /** Decoder für Form und Wertoptionen des Aufrufs (je Anweisung zwischengespeichert). */
   private decoder(options: ExecuteOptions): RowDecoder {
     const shape = options.rowMode === 'arrays' ? 'array' : 'object';
@@ -322,6 +330,8 @@ export class Statement {
     fetchOptions: FetcherOptions,
   ): Promise<{ fetcher?: RowFetcher<unknown>; row?: unknown; rowsAffected: number | undefined }> {
     if (this.activeCursor) throw new Error('Die Anweisung hat einen offenen Cursor; erst Cursor.close() aufrufen');
+    // Zwischengespeicherte Anweisungen halten Existenzsperren; DDL auf ihre Tabellen schlüge sonst fehl
+    if (this.kind === 'ddl') for (const cached of this.session.statements.drain()) await cached.freeOn(wire);
     const bound = bindParameters(this.description.inputs, params, this.session.supportsInt128);
     await uploadBlobs(bound, (data) => wire.writeBlob(transaction.handle, data));
     const singleton = !this.hasCursor && this.description.outputs.length > 0;
