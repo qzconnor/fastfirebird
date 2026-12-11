@@ -12,8 +12,7 @@ import {
   type ValueOptions,
   writeMessage,
 } from '../../src/wire/message.ts';
-import { FetchParser } from '../../src/wire/ops/statement.ts';
-import { Op, SqlType } from '../../src/wire/protocol.ts';
+import { SqlType } from '../../src/wire/protocol.ts';
 import { NEED_MORE, XdrReader } from '../../src/wire/xdr-reader.ts';
 import { XdrWriter } from '../../src/wire/xdr-writer.ts';
 
@@ -186,32 +185,6 @@ describe('Nachrichten', () => {
     expect(scaledToString(-9223372036854775808n, -4)).toBe('-922337203685477.5808');
     expect(scaledToString(15, 0)).toBe('15');
     expect(scaledToString(15, 2)).toBe('1500');
-  });
-});
-
-describe('Fetch-Antworten', () => {
-  function fetchResponse(w: XdrWriter, value: number | undefined, status = 0): void {
-    w.int32(Op.fetchResponse)
-      .int32(status)
-      .int32(value === undefined ? 0 : 1);
-    if (value !== undefined) w.fixed(Buffer.from([0])).int32(value);
-  }
-
-  it('liest Zeilen fortlaufend weiter, wenn Daten in Stücken kommen (XdrReader.mark)', () => {
-    const w = new XdrWriter();
-    for (let i = 1; i <= 3; i++) fetchResponse(w, i);
-    fetchResponse(w, undefined, 100);
-    const all = w.toBuffer();
-    const parser = new FetchParser(createRowDecoder([col(SqlType.long)], DEFAULT_VALUE_OPTIONS, UTF8));
-    // zweieinhalb Zeilen vorhanden
-    const r = new XdrReader(all, 0, 20 * 2 + 10);
-    expect(() => parser.parse(r)).toThrow(NEED_MORE);
-    expect(r.mark).toBe(40);
-    expect(parser.rows).toEqual([[1], [2]]);
-    // Rest ab der Marke
-    const done = parser.parse(new XdrReader(all, r.mark, all.length));
-    expect(done.rows).toEqual([[1], [2], [3]]);
-    expect(done.eof).toBe(true);
   });
 });
 

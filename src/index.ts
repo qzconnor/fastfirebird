@@ -9,7 +9,15 @@ export {
   type QueryOptions,
   VERSION,
 } from './api/attachment.ts';
-export { type ColumnInfo, type ExecuteOptions, type QueryResult, Statement, type StatementKind } from './api/statement.ts';
+export {
+  type ColumnInfo,
+  Cursor,
+  type CursorOptions,
+  type ExecuteOptions,
+  type QueryResult,
+  Statement,
+  type StatementKind,
+} from './api/statement.ts';
 export { type IsolationLevel, Transaction, type TransactionOptions } from './api/transaction.ts';
 export { FirebirdError, gdsCode, ProtocolError, type StatusItem } from './errors.ts';
 export type { DecFloat } from './types/decfloat.ts';

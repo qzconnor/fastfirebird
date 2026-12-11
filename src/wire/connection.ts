@@ -6,14 +6,14 @@ import { hostname, userInfo } from 'node:os';
 import { type ClientAuthPlugin, type Credentials, createAuthPlugin, isSupportedPlugin } from '../auth/plugins.ts';
 import { FirebirdError, isError, ProtocolError } from '../errors.ts';
 import { ConnectUserId, type Dpb } from './clumplets.ts';
+import type { RowFetcher } from './fetch.ts';
 import { protocolOffers, readConnectReply, writeConnect } from './ops/connect.ts';
 import { readAuthReply, writeAttach, writeContAuth, writeInfoDatabase, writeRelease } from './ops/database.ts';
 import { type Response, readResponse } from './ops/response.ts';
 import {
   collectSegments,
+  Execute2Parser,
   type ExecuteRequest,
-  FetchParser,
-  readSqlResponse,
   writeCreateBlob,
   writeExecute,
   writeFetch,
@@ -50,7 +50,7 @@ import {
   PTYPE_MASK,
   WireCrypt,
 } from './protocol.ts';
-import { WireSocket } from './socket.ts';
+import { type Parser, WireSocket } from './socket.ts';
 import type { XdrReader } from './xdr-reader.ts';
 import { XdrWriter } from './xdr-writer.ts';
 
@@ -340,8 +340,7 @@ export class WireConnection {
         writeObjectOp(w, Op.allocateStatement, this.database);
         writePrepare(w, transaction, INVALID_OBJECT, dialect, sql, items, bufferLength);
       });
-      const allocated = await this.socket.receive(readResponse);
-      const prepared = await this.socket.receive(readResponse);
+      const [allocated, prepared] = await this.receiveInOrder(2);
       if (isError(allocated.status)) throw new FirebirdError(allocated.status);
       if (isError(prepared.status)) {
         // Anweisung bleibt angelegt; freigeben, damit kein Handle verloren geht.
@@ -385,42 +384,40 @@ export class WireConnection {
   /**
    * op_execute bzw. op_execute2 (mit `decodeRow` für die Ausgabezeile). `before` schreibt ein Paket, das im
    * selben Netzwerkpaket vorausgeht (z. B. das Schließen des vorigen Cursors), `after` eines, das folgt (z. B.
-   * op_info_sql). Liefert alle Antworten ungeprüft; der Aufrufer entscheidet über Fehler.
+   * op_info_sql). Mit `fetch` geht der erste op_fetch im selben Netzwerkpaket mit (ein Roundtrip für execute und
+   * die ersten Zeilen); schlägt execute fehl, beantwortet der Server ihn mit einem Fehler, den der Aufrufer
+   * übergeht. Liefert alle Antworten ungeprüft; der Aufrufer entscheidet über Fehler.
    */
   async execute<T>(
     req: ExecuteRequest,
-    extra: { before?: (w: XdrWriter) => void; after?: (w: XdrWriter) => void; decodeRow?: (r: XdrReader) => T } = {},
+    extra: {
+      before?: (w: XdrWriter) => void;
+      after?: (w: XdrWriter) => void;
+      decodeRow?: (r: XdrReader) => T;
+      fetch?: { fetcher: RowFetcher<unknown>; outBlr: Uint8Array; count: number };
+    } = {},
   ): Promise<{ before?: Response; row?: T; execute: Response; after?: Response }> {
+    const { fetch } = extra;
     this.send((w) => {
       extra.before?.(w);
       writeExecute(w, this.protocolVersion, req);
       extra.after?.(w);
+      if (fetch) writeFetch(w, req.statement, fetch.outBlr, fetch.count);
     });
-    const before = extra.before ? await this.socket.receive(readResponse) : undefined;
-    let row: T | undefined;
-    let execute: Response;
-    if (req.outBlr && extra.decodeRow) {
-      const decodeRow = extra.decodeRow;
-      // op_sql_response mit der Zeile, dann op_response; bei Fehler gleich op_response
-      const out = await this.socket.receive((r) => readSqlResponse(r, decodeRow));
-      if ('error' in out) execute = out.error;
-      else {
-        row = out.row;
-        execute = await this.socket.receive(readResponse);
-      }
-    } else {
-      execute = await this.socket.receive(readResponse);
-    }
-    const after = extra.after ? await this.socket.receive(readResponse) : undefined;
-    return { before, row, execute, after };
+    // Leser in Sendereihenfolge sofort anmelden (siehe receiveInOrder)
+    const before = extra.before ? this.socket.receive(readResponse) : undefined;
+    const execute =
+      req.outBlr && extra.decodeRow ? this.socket.receive(new Execute2Parser(extra.decodeRow).parse) : this.socket.receive(readResponse);
+    const after = extra.after ? this.socket.receive(readResponse) : undefined;
+    if (fetch) fetch.fetcher.watch(this.socket.receive(fetch.fetcher.firstBatch()));
+    const [b, e, a] = await Promise.all([before, execute, after]);
+    return 'row' in e ? { before: b, row: e.row, execute: e.response, after: a } : { before: b, execute: e, after: a };
   }
 
-  /** op_fetch: liest einen Block von bis zu `count` Zeilen. */
-  async fetch<T>(statement: number, outBlr: Uint8Array, count: number, decodeRow: (r: XdrReader) => T): Promise<FetchParser<T>> {
+  /** op_fetch senden und den Leser sofort anmelden (FetchChannel für RowFetcher). */
+  sendFetch(statement: number, outBlr: Uint8Array, count: number, parse: Parser<void>): Promise<void> {
     this.send((w) => writeFetch(w, statement, outBlr, count));
-    const result = await this.socket.receive(new FetchParser(decodeRow).parse);
-    if (result.error && isError(result.error.status)) throw new FirebirdError(result.error.status);
-    return result;
+    return this.socket.receive(parse);
   }
 
   // --- BLOBs ------------------------------------------------------------------------------------------------
@@ -472,10 +469,18 @@ export class WireConnection {
 
   /** `count` Antworten lesen; den ersten Fehler erst danach werfen. */
   private async receiveAll(count: number): Promise<Response[]> {
-    const out: Response[] = [];
-    for (let i = 0; i < count; i++) out.push(await this.socket.receive(readResponse));
+    const out = await this.receiveInOrder(count);
     for (const r of out) if (isError(r.status)) throw new FirebirdError(r.status);
     return out;
+  }
+
+  /**
+   * Leser für `count` op_response auf einmal anmelden. Regel für alle Anfragen mit mehreren Paketen: Die Leser
+   * werden sofort nach dem Senden angemeldet, nicht erst nach der vorigen Antwort. Ein Cursor kann jederzeit einen
+   * op_fetch nachschieben (fetch.ts); sein Leser muss hinter allen Antworten auf früher gesendete Pakete stehen.
+   */
+  private receiveInOrder(count: number): Promise<Response[]> {
+    return Promise.all(Array.from({ length: count }, () => this.socket.receive(readResponse)));
   }
 
   private send(write: (w: XdrWriter) => void): void {

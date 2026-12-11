@@ -5,7 +5,7 @@ import { ProtocolError } from '../../errors.ts';
 import { Op } from '../protocol.ts';
 import type { XdrReader } from '../xdr-reader.ts';
 import type { XdrWriter } from '../xdr-writer.ts';
-import { type Response, readOperation, readResponseBody } from './response.ts';
+import { type Response, readOperation, readResponse, readResponseBody } from './response.ts';
 
 const EMPTY = Buffer.alloc(0);
 
@@ -148,52 +148,31 @@ export function writePutSegment(w: XdrWriter, blob: number, data: Uint8Array): v
   w.opaque(data);
 }
 
-/** op_sql_response: Anzahl Nachrichten (0 oder 1), ggf. Ausgabezeile. Danach folgt op_response. */
-export function readSqlResponse<T>(r: XdrReader, decodeRow: (r: XdrReader) => T): { row: T | undefined } | { error: Response } {
-  const op = readOperation(r);
-  if (op === Op.response) return { error: readResponseBody(r) };
-  if (op !== Op.sqlResponse) throw new ProtocolError(`op_sql_response erwartet, Server sendet Operation ${op}`);
-  const messages = r.int32();
-  return { row: messages ? decodeRow(r) : undefined };
-}
-
-/** Status in op_fetch_response, wenn der Cursor am Ende ist. */
-export const FETCH_EOF = 100;
-
 /**
- * Liest die Antwort auf op_fetch: Zeilen als op_fetch_response mit einer Nachricht, abgeschlossen von
- * op_fetch_response ohne Nachricht (Status 0: weitere Zeilen abholbar, 100: Ende) oder op_response bei Fehler.
- * Verarbeitete Zeilen werden über XdrReader.mark freigegeben; der Parser setzt nach fehlenden Daten fort.
+ * Antwort auf op_execute2: op_sql_response (Anzahl Nachrichten 0 oder 1, ggf. Ausgabezeile), danach op_response.
+ * Schlägt die Ausführung fehl, kommt nur op_response; dann ist das Ergebnis diese Antwort. Nach der Zeile wird
+ * XdrReader.mark gesetzt; fehlen danach Daten, setzt der Leser beim op_response fort.
  */
-export class FetchParser<T> {
-  readonly rows: T[] = [];
-  eof = false;
-  error: Response | undefined;
+export class Execute2Parser<T> {
   private readonly decodeRow: (r: XdrReader) => T;
+  private row: T | undefined;
+  private haveRow = false;
 
   constructor(decodeRow: (r: XdrReader) => T) {
     this.decodeRow = decodeRow;
   }
 
-  readonly parse = (r: XdrReader): this => {
-    for (;;) {
+  readonly parse = (r: XdrReader): { row: T | undefined; response: Response } | Response => {
+    if (!this.haveRow) {
       const op = readOperation(r);
-      if (op === Op.fetchResponse) {
-        const status = r.int32();
-        const messages = r.int32();
-        if (messages === 0) {
-          this.eof = status === FETCH_EOF;
-          return this;
-        }
-        this.rows.push(this.decodeRow(r));
-        r.mark = r.pos;
-      } else if (op === Op.response) {
-        this.error = readResponseBody(r);
-        return this;
-      } else {
-        throw new ProtocolError(`op_fetch_response erwartet, Server sendet Operation ${op}`);
-      }
+      if (op === Op.response) return readResponseBody(r);
+      if (op !== Op.sqlResponse) throw new ProtocolError(`op_sql_response erwartet, Server sendet Operation ${op}`);
+      const messages = r.int32();
+      this.row = messages ? this.decodeRow(r) : undefined;
+      this.haveRow = true;
+      r.mark = r.pos;
     }
+    return { row: this.row, response: readResponse(r) };
   };
 }
 

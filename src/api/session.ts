@@ -9,12 +9,15 @@ export class Session {
   /** Zeichensatz der Verbindung (isc_dpb_lc_ctype); dient auch für Spalten mit Zeichensatz NONE. */
   readonly charset: Charset;
   readonly values: ValueOptions;
+  /** Zeilendecoder per Codegen (false: interpretierend, z. B. wenn eine CSP `new Function` verbietet). */
+  readonly codegen: boolean;
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(wire: WireConnection, charset: string, values: Partial<ValueOptions> | undefined) {
+  constructor(wire: WireConnection, charset: string, values: Partial<ValueOptions> | undefined, codegen = true) {
     this.wire = wire;
     this.charset = charsetByName(charset) ?? charsetById(CS_UTF8);
     this.values = { ...DEFAULT_VALUE_OPTIONS, ...values };
+    this.codegen = codegen;
   }
 
   get closed(): boolean {

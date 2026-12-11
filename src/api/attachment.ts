@@ -25,7 +25,7 @@ import {
   Op,
 } from '../wire/protocol.ts';
 import { Session } from './session.ts';
-import { type ExecuteOptions, type QueryResult, Statement } from './statement.ts';
+import { type Cursor, type CursorOptions, type ExecuteOptions, type QueryResult, Statement } from './statement.ts';
 import { buildTpb, Transaction, type TransactionOptions } from './transaction.ts';
 
 export const VERSION = '0.0.0';
@@ -50,6 +50,11 @@ export interface ConnectOptions {
   connectTimeout?: number;
   /** Darstellung der Werte in Ergebniszeilen (Standard siehe DEFAULT_VALUE_OPTIONS). */
   values?: Partial<ValueOptions>;
+  /**
+   * Zeilendecoder per Codegen (`new Function`, Standard true). false für Umgebungen, deren Content-Security-Policy
+   * `new Function` verbietet; ohne diese Angabe wird das beim ersten Versuch erkannt.
+   */
+  codegen?: boolean;
 }
 
 export interface CreateDatabaseOptions extends ConnectOptions {
@@ -99,7 +104,7 @@ async function open(o: ConnectOptions, op: typeof Op.attach | typeof Op.create, 
     const dpb = baseDpb(o, user);
     extend?.(dpb);
     await wire.attach(op, dpb);
-    return new Attachment(new Session(wire, o.charset ?? 'UTF8', o.values));
+    return new Attachment(new Session(wire, o.charset ?? 'UTF8', o.values, o.codegen ?? true));
   } catch (e) {
     wire.close();
     throw e;
@@ -220,6 +225,36 @@ export class Attachment {
       if (own) await transaction.commit();
       return result;
     } catch (e) {
+      if (own && transaction.active) await transaction.rollback().catch(() => {});
+      throw e;
+    }
+  }
+
+  /**
+   * Anweisung vorbereiten und einen Cursor öffnen (Zeilen blockweise mit Vorausabruf, siehe Cursor). Beim
+   * Schließen des Cursors (auch durch Ende oder `break` in `for await`) wird die Anweisung freigegeben; ohne
+   * options.transaction läuft er in einer eigenen Transaktion, die dabei festgeschrieben wird (nach einem Fehler
+   * beim Lesen zurückgerollt).
+   */
+  async openCursor<R = Record<string, unknown>>(
+    sql: string,
+    params: readonly unknown[] = [],
+    options: CursorOptions & { transaction?: Transaction } = {},
+  ): Promise<Cursor<R>> {
+    const own = options.transaction === undefined;
+    const transaction = options.transaction ?? (await this.startTransaction());
+    let statement: Statement | undefined;
+    try {
+      statement = await this.prepare(transaction, sql);
+      const st = statement;
+      const cursor = await st.openCursor<R>(transaction, params, options);
+      cursor.onClose(async (failed) => {
+        await st.close();
+        if (own && transaction.active) await (failed ? transaction.rollback() : transaction.commit());
+      });
+      return cursor;
+    } catch (e) {
+      await statement?.close().catch(() => {});
       if (own && transaction.active) await transaction.rollback().catch(() => {});
       throw e;
     }
