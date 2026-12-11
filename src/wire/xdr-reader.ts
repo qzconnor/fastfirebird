@@ -19,11 +19,18 @@ export class XdrReader {
   buf: Buffer;
   pos: number;
   end: number;
+  /**
+   * Bis hierher verarbeitet: Ein Parser, der viele Pakete am Stück liest (z. B. Fetch-Antworten), setzt die
+   * Marke nach jedem vollständigen Paket. Fehlen danach Daten, gibt der Empfänger die Bytes bis zur Marke frei
+   * und ruft den Parser mit dem Rest erneut auf; der Parser behält seinen Zustand selbst.
+   */
+  mark: number;
 
   constructor(buf: Buffer = Buffer.alloc(0), pos = 0, end = buf.length) {
     this.buf = buf;
     this.pos = pos;
     this.end = end;
+    this.mark = pos;
   }
 
   /** Setzt den Leser auf einen neuen Ausschnitt. */
@@ -31,6 +38,7 @@ export class XdrReader {
     this.buf = buf;
     this.pos = pos;
     this.end = end;
+    this.mark = pos;
     return this;
   }
 
@@ -38,7 +46,7 @@ export class XdrReader {
     return this.end - this.pos;
   }
 
-  private need(n: number): void {
+  need(n: number): void {
     if (this.end - this.pos < n) throw NEED_MORE;
   }
 
@@ -54,6 +62,31 @@ export class XdrReader {
     const v = this.buf.readUInt32BE(this.pos);
     this.pos += 4;
     return v;
+  }
+
+  /** IEEE-754 einfach (xdr_float). */
+  float(): number {
+    this.need(4);
+    const v = this.buf.readFloatBE(this.pos);
+    this.pos += 4;
+    return v;
+  }
+
+  /** IEEE-754 doppelt (xdr_double). */
+  double(): number {
+    this.need(8);
+    const v = this.buf.readDoubleBE(this.pos);
+    this.pos += 8;
+    return v;
+  }
+
+  /** Byte-Kette fester Länge ohne Längenfeld (xdr_opaque mit bekannter Länge), auf 4 Byte aufgefüllt. Liefert den Anfang. */
+  fixed(length: number): number {
+    const padded = (length + 3) & ~3;
+    this.need(padded);
+    const start = this.pos;
+    this.pos += padded;
+    return start;
   }
 
   /** xdr_quad / xdr_hyper: 64 Bit, höherwertiges Langwort zuerst. */

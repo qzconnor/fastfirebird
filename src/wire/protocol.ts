@@ -46,8 +46,34 @@ export const Op = {
   transaction: 29,
   commit: 30,
   rollback: 31,
+  createBlob: 34,
+  openBlob: 35,
+  getSegment: 36,
+  putSegment: 37,
+  cancelBlob: 38,
+  closeBlob: 39,
   infoDatabase: 40,
+  infoRequest: 41,
+  infoTransaction: 42,
+  infoBlob: 43,
+  commitRetaining: 50,
+  openBlob2: 56,
+  createBlob2: 57,
+  seekBlob: 61,
+  allocateStatement: 62,
+  execute: 63,
+  execImmediate: 64,
+  fetch: 65,
+  fetchResponse: 66,
+  freeStatement: 67,
+  prepareStatement: 68,
+  setCursor: 69,
+  infoSql: 70,
+  execImmediate2: 75,
+  execute2: 76,
+  sqlResponse: 78,
   dropDatabase: 81,
+  rollbackRetaining: 86,
   partial: 89,
   trustedAuth: 90,
   cancel: 91,
@@ -140,3 +166,161 @@ export const isc_arg_netware = 16;
 export const isc_arg_win32 = 17;
 export const isc_arg_warning = 18;
 export const isc_arg_sql_state = 19;
+
+// --- src/remote/protocol.h: Anweisungen ---
+
+/** Kennung "letztes angelegtes Objekt" bei gebündelten Paketen (protocol.h: INVALID_OBJECT). */
+export const INVALID_OBJECT = 0xffff;
+
+/** Bits in p_resp_object der Antwort auf op_prepare_statement (protocol.h: STMT_NO_BATCH, STMT_DEFER_EXECUTE). */
+export const STMT_NO_BATCH = 2;
+export const STMT_DEFER_EXECUTE = 4;
+
+// --- src/include/firebird/impl/sqlda_pub.h ---
+
+/** Optionen für op_free_statement (DSQL_close, DSQL_drop, DSQL_unprepare). */
+export const DSQL_close = 1;
+export const DSQL_drop = 2;
+export const DSQL_unprepare = 4;
+
+/** SQL-Datentypen der Spaltenbeschreibung (SQL_*); Bit 0 kennzeichnet "NULL erlaubt". */
+export const SqlType = {
+  varying: 448,
+  text: 452,
+  double: 480,
+  float: 482,
+  long: 496,
+  short: 500,
+  timestamp: 510,
+  blob: 520,
+  dFloat: 530,
+  array: 540,
+  quad: 550,
+  time: 560,
+  date: 570,
+  int64: 580,
+  timestampTzEx: 32748,
+  timeTzEx: 32750,
+  int128: 32752,
+  timestampTz: 32754,
+  timeTz: 32756,
+  dec16: 32760,
+  dec34: 32762,
+  boolean: 32764,
+  null: 32766,
+} as const;
+
+// --- src/include/firebird/FirebirdInterface.idl: IStatement ---
+
+/** Flags aus isc_info_sql_stmt_flags (IStatement::FLAG_HAS_CURSOR, FLAG_REPEAT_EXECUTE). */
+export const STMT_FLAG_HAS_CURSOR = 0x01;
+export const STMT_FLAG_REPEAT_EXECUTE = 0x02;
+
+// --- src/include/firebird/impl/inf_pub.h: Anweisungs-Infos ---
+
+export const isc_info_sql_select = 4;
+export const isc_info_sql_bind = 5;
+export const isc_info_sql_num_variables = 6;
+export const isc_info_sql_describe_vars = 7;
+export const isc_info_sql_describe_end = 8;
+export const isc_info_sql_sqlda_seq = 9;
+export const isc_info_sql_message_seq = 10;
+export const isc_info_sql_type = 11;
+export const isc_info_sql_sub_type = 12;
+export const isc_info_sql_scale = 13;
+export const isc_info_sql_length = 14;
+export const isc_info_sql_null_ind = 15;
+export const isc_info_sql_field = 16;
+export const isc_info_sql_relation = 17;
+export const isc_info_sql_owner = 18;
+export const isc_info_sql_alias = 19;
+export const isc_info_sql_sqlda_start = 20;
+export const isc_info_sql_stmt_type = 21;
+export const isc_info_sql_get_plan = 22;
+export const isc_info_sql_records = 23;
+export const isc_info_sql_batch_fetch = 24;
+export const isc_info_sql_relation_alias = 25;
+export const isc_info_sql_explain_plan = 26;
+export const isc_info_sql_stmt_flags = 27;
+
+/** Anweisungstypen (isc_info_sql_stmt_*). */
+export const StatementType = {
+  select: 1,
+  insert: 2,
+  update: 3,
+  delete: 4,
+  ddl: 5,
+  getSegment: 6,
+  putSegment: 7,
+  execProcedure: 8,
+  startTransaction: 9,
+  commit: 10,
+  rollback: 11,
+  selectForUpdate: 12,
+  setGenerator: 13,
+  savepoint: 14,
+} as const;
+
+/** Zähler aus isc_info_sql_records (isc_info_req_*_count). */
+export const isc_info_req_select_count = 13;
+export const isc_info_req_insert_count = 14;
+export const isc_info_req_update_count = 15;
+export const isc_info_req_delete_count = 16;
+
+// --- src/include/firebird/impl/consts_pub.h: Transaction Parameter Block ---
+
+export const isc_tpb_version3 = 3;
+export const isc_tpb_consistency = 1;
+export const isc_tpb_concurrency = 2;
+export const isc_tpb_wait = 6;
+export const isc_tpb_nowait = 7;
+export const isc_tpb_read = 8;
+export const isc_tpb_write = 9;
+export const isc_tpb_read_committed = 15;
+export const isc_tpb_autocommit = 16;
+export const isc_tpb_rec_version = 17;
+export const isc_tpb_no_rec_version = 18;
+export const isc_tpb_no_auto_undo = 20;
+export const isc_tpb_lock_timeout = 21;
+export const isc_tpb_read_consistency = 22;
+
+// --- src/include/firebird/impl/consts_pub.h: BLOB Parameter Block ---
+
+export const isc_bpb_version1 = 1;
+export const isc_bpb_source_type = 1;
+export const isc_bpb_target_type = 2;
+export const isc_bpb_type = 3;
+export const isc_bpb_source_interp = 4;
+export const isc_bpb_target_interp = 5;
+
+// --- src/include/firebird/impl/blr.h: Nachrichtenbeschreibung ---
+
+export const blr_text = 14;
+export const blr_text2 = 15;
+export const blr_short = 7;
+export const blr_long = 8;
+export const blr_quad = 9;
+export const blr_float = 10;
+export const blr_double = 27;
+export const blr_d_float = 11;
+export const blr_timestamp = 35;
+export const blr_varying = 37;
+export const blr_varying2 = 38;
+export const blr_cstring = 40;
+export const blr_sql_date = 12;
+export const blr_sql_time = 13;
+export const blr_int64 = 16;
+export const blr_blob2 = 17;
+export const blr_bool = 23;
+export const blr_dec64 = 24;
+export const blr_dec128 = 25;
+export const blr_int128 = 26;
+export const blr_sql_time_tz = 28;
+export const blr_timestamp_tz = 29;
+export const blr_ex_time_tz = 30;
+export const blr_ex_timestamp_tz = 31;
+export const blr_version5 = 5;
+export const blr_begin = 2;
+export const blr_message = 4;
+export const blr_end = 255;
+export const blr_eoc = 76;

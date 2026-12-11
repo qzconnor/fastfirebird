@@ -10,6 +10,23 @@ import { protocolOffers, readConnectReply, writeConnect } from './ops/connect.ts
 import { readAuthReply, writeAttach, writeContAuth, writeInfoDatabase, writeRelease } from './ops/database.ts';
 import { type Response, readResponse } from './ops/response.ts';
 import {
+  collectSegments,
+  type ExecuteRequest,
+  FetchParser,
+  readSqlResponse,
+  writeCreateBlob,
+  writeExecute,
+  writeFetch,
+  writeFreeStatement,
+  writeGetSegment,
+  writeInfoSql,
+  writeObjectOp,
+  writeOpenBlob,
+  writePrepare,
+  writePutSegment,
+  writeStartTransaction,
+} from './ops/statement.ts';
+import {
   CNCT_client_crypt,
   CNCT_host,
   CNCT_login,
@@ -17,6 +34,8 @@ import {
   CNCT_plugin_name,
   CNCT_user,
   CNCT_user_verification,
+  DSQL_drop,
+  INVALID_OBJECT,
   isc_dpb_auth_plugin_list,
   isc_dpb_auth_plugin_name,
   isc_dpb_specific_auth_data,
@@ -27,10 +46,12 @@ import {
   PROTOCOL_VERSION16,
   PROTOCOL_VERSION17,
   PROTOCOL_VERSION18,
+  PTYPE_LAZY_SEND,
   PTYPE_MASK,
   WireCrypt,
 } from './protocol.ts';
 import { WireSocket } from './socket.ts';
+import type { XdrReader } from './xdr-reader.ts';
 import { XdrWriter } from './xdr-writer.ts';
 
 /**
@@ -47,6 +68,11 @@ const OFFERED_VERSIONS = [
 ];
 
 const EMPTY = Buffer.alloc(0);
+
+/** Angeforderte Bytes je op_get_segment (Pufferlänge ist USHORT, server.cpp: get_segment). */
+const BLOB_SEGMENT_REQUEST = 65535;
+/** Größtes Segment beim Schreiben (Segmentlänge ist USHORT). */
+const BLOB_SEGMENT_MAX = 65535;
 
 export interface WireConnectOptions {
   host: string;
@@ -279,6 +305,177 @@ export class WireConnection {
     const response = await this.socket.receive(readResponse);
     if (isError(response.status)) throw new FirebirdError(response.status);
     return response.data;
+  }
+
+  // --- Transaktionen ---------------------------------------------------------------------------------------
+
+  /** op_transaction mit TPB; liefert das Handle der Transaktion. */
+  async startTransaction(tpb: Uint8Array): Promise<number> {
+    this.send((w) => writeStartTransaction(w, this.database, tpb));
+    return (await this.receiveOk()).object;
+  }
+
+  /** op_commit, op_rollback, op_commit_retaining oder op_rollback_retaining. */
+  async transactionOp(op: number, transaction: number): Promise<void> {
+    this.send((w) => writeObjectOp(w, op, transaction));
+    await this.receiveOk();
+  }
+
+  // --- Anweisungen ------------------------------------------------------------------------------------------
+
+  /**
+   * op_allocate_statement und op_prepare_statement. Mit ptype_lazy_send gehen beide in einem Paket; die
+   * Vorbereitung bezieht sich dann über INVALID_OBJECT auf die eben angelegte Anweisung (interface.cpp:
+   * Attachment::prepare). Liefert Handle, Info-Antwort und STMT_*-Flags.
+   */
+  async prepare(
+    transaction: number,
+    sql: string,
+    dialect: number,
+    items: Uint8Array,
+    bufferLength: number,
+  ): Promise<{ statement: number; info: Buffer; flags: number }> {
+    if (this.packetType === PTYPE_LAZY_SEND) {
+      this.send((w) => {
+        writeObjectOp(w, Op.allocateStatement, this.database);
+        writePrepare(w, transaction, INVALID_OBJECT, dialect, sql, items, bufferLength);
+      });
+      const allocated = await this.socket.receive(readResponse);
+      const prepared = await this.socket.receive(readResponse);
+      if (isError(allocated.status)) throw new FirebirdError(allocated.status);
+      if (isError(prepared.status)) {
+        // Anweisung bleibt angelegt; freigeben, damit kein Handle verloren geht.
+        await this.freeStatement(allocated.object, DSQL_drop).catch(() => {});
+        throw new FirebirdError(prepared.status);
+      }
+      return { statement: allocated.object, info: prepared.data, flags: prepared.object };
+    }
+    this.send((w) => writeObjectOp(w, Op.allocateStatement, this.database));
+    const statement = (await this.receiveOk()).object;
+    this.send((w) => writePrepare(w, transaction, statement, dialect, sql, items, bufferLength));
+    const prepared = await this.socket.receive(readResponse);
+    if (isError(prepared.status)) {
+      await this.freeStatement(statement, DSQL_drop).catch(() => {});
+      throw new FirebirdError(prepared.status);
+    }
+    return { statement, info: prepared.data, flags: prepared.object };
+  }
+
+  /** op_info_sql. */
+  async infoSql(statement: number, items: Uint8Array, bufferLength: number): Promise<Buffer> {
+    this.send((w) => writeInfoSql(w, statement, items, bufferLength));
+    return (await this.receiveOk()).data;
+  }
+
+  /**
+   * op_free_statement (DSQL_close, DSQL_drop, DSQL_unprepare). Mit ptype_lazy_send hält der Server die Antwort
+   * zurück und schickt sie erst vor der nächsten regulären Antwort (server.cpp: end_statement mit defer_flag,
+   * send_response → send_partial). Dann wird nicht gewartet: Die Antwort wird gelesen, sobald sie kommt;
+   * Fehler beim Freigeben gehen verloren wie bei fbclient (interface.cpp: defer_packet).
+   */
+  async freeStatement(statement: number, option: number): Promise<void> {
+    this.send((w) => writeFreeStatement(w, statement, option));
+    if (this.packetType === PTYPE_LAZY_SEND) {
+      this.socket.receive(readResponse).catch(() => {});
+      return;
+    }
+    await this.receiveOk();
+  }
+
+  /**
+   * op_execute bzw. op_execute2 (mit `decodeRow` für die Ausgabezeile). `before` schreibt ein Paket, das im
+   * selben Netzwerkpaket vorausgeht (z. B. das Schließen des vorigen Cursors), `after` eines, das folgt (z. B.
+   * op_info_sql). Liefert alle Antworten ungeprüft; der Aufrufer entscheidet über Fehler.
+   */
+  async execute<T>(
+    req: ExecuteRequest,
+    extra: { before?: (w: XdrWriter) => void; after?: (w: XdrWriter) => void; decodeRow?: (r: XdrReader) => T } = {},
+  ): Promise<{ before?: Response; row?: T; execute: Response; after?: Response }> {
+    this.send((w) => {
+      extra.before?.(w);
+      writeExecute(w, this.protocolVersion, req);
+      extra.after?.(w);
+    });
+    const before = extra.before ? await this.socket.receive(readResponse) : undefined;
+    let row: T | undefined;
+    let execute: Response;
+    if (req.outBlr && extra.decodeRow) {
+      const decodeRow = extra.decodeRow;
+      // op_sql_response mit der Zeile, dann op_response; bei Fehler gleich op_response
+      const out = await this.socket.receive((r) => readSqlResponse(r, decodeRow));
+      if ('error' in out) execute = out.error;
+      else {
+        row = out.row;
+        execute = await this.socket.receive(readResponse);
+      }
+    } else {
+      execute = await this.socket.receive(readResponse);
+    }
+    const after = extra.after ? await this.socket.receive(readResponse) : undefined;
+    return { before, row, execute, after };
+  }
+
+  /** op_fetch: liest einen Block von bis zu `count` Zeilen. */
+  async fetch<T>(statement: number, outBlr: Uint8Array, count: number, decodeRow: (r: XdrReader) => T): Promise<FetchParser<T>> {
+    this.send((w) => writeFetch(w, statement, outBlr, count));
+    const result = await this.socket.receive(new FetchParser(decodeRow).parse);
+    if (result.error && isError(result.error.status)) throw new FirebirdError(result.error.status);
+    return result;
+  }
+
+  // --- BLOBs ------------------------------------------------------------------------------------------------
+
+  /** BLOB vollständig lesen (op_open_blob2, op_get_segment bis zum Ende, op_close_blob). */
+  async readBlob(transaction: number, id: bigint): Promise<Buffer> {
+    this.send((w) => writeOpenBlob(w, transaction, id));
+    const blob = (await this.receiveOk()).object;
+    const chunks: Buffer[] = [];
+    let total = 0;
+    try {
+      for (;;) {
+        this.send((w) => writeGetSegment(w, blob, BLOB_SEGMENT_REQUEST));
+        const r = await this.receiveOk();
+        total += collectSegments(r.data, chunks);
+        if (r.object === 2) break;
+      }
+    } finally {
+      this.send((w) => writeObjectOp(w, Op.closeBlob, blob));
+      await this.receiveOk();
+    }
+    return chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, total);
+  }
+
+  /** Neuen BLOB mit Inhalt anlegen (op_create_blob2, op_put_segment, op_close_blob); liefert die BLOB-ID. */
+  async writeBlob(transaction: number, data: Uint8Array): Promise<bigint> {
+    this.send((w) => writeCreateBlob(w, transaction));
+    const created = await this.receiveOk();
+    const blob = created.object;
+    let pending = 0;
+    this.send((w) => {
+      for (let p = 0; p < data.length; p += BLOB_SEGMENT_MAX) {
+        writePutSegment(w, blob, data.subarray(p, Math.min(p + BLOB_SEGMENT_MAX, data.length)));
+        pending++;
+      }
+      writeObjectOp(w, Op.closeBlob, blob);
+      pending++;
+    });
+    await this.receiveAll(pending);
+    return created.blobId;
+  }
+
+  /** Nächste Antwort lesen; Fehler im Statusvektor werfen. */
+  private async receiveOk(): Promise<Response> {
+    const r = await this.socket.receive(readResponse);
+    if (isError(r.status)) throw new FirebirdError(r.status);
+    return r;
+  }
+
+  /** `count` Antworten lesen; den ersten Fehler erst danach werfen. */
+  private async receiveAll(count: number): Promise<Response[]> {
+    const out: Response[] = [];
+    for (let i = 0; i < count; i++) out.push(await this.socket.receive(readResponse));
+    for (const r of out) if (isError(r.status)) throw new FirebirdError(r.status);
+    return out;
   }
 
   private send(write: (w: XdrWriter) => void): void {

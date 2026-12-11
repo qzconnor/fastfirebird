@@ -131,7 +131,12 @@ export class WireSocket {
       try {
         value = w.parse(this.reader);
       } catch (e) {
-        if (e === NEED_MORE) return;
+        if (e === NEED_MORE) {
+          // Bereits verarbeitete Pakete freigeben (XdrReader.mark); der Parser setzt beim nächsten Aufruf fort.
+          this.head = this.reader.mark;
+          if (this.head === this.tail) this.head = this.tail = 0;
+          return;
+        }
         // Paket nicht lesbar: der Datenstrom ist nicht mehr synchron, Verbindung aufgeben.
         this.waiters.shift();
         w.reject(e as Error);

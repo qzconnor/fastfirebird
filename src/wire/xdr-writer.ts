@@ -65,6 +65,37 @@ export class XdrWriter {
     return this;
   }
 
+  /** IEEE-754 einfach (xdr_float). */
+  float(value: number): this {
+    this.ensure(4);
+    this.buf.writeFloatBE(value, this.pos);
+    this.pos += 4;
+    return this;
+  }
+
+  /** IEEE-754 doppelt (xdr_double). */
+  double(value: number): this {
+    this.ensure(8);
+    this.buf.writeDoubleBE(value, this.pos);
+    this.pos += 8;
+    return this;
+  }
+
+  /**
+   * Byte-Kette fester Länge ohne Längenfeld (xdr_opaque mit bekannter Länge): `data`, mit `fill` bis `length`
+   * aufgefüllt, dann mit Nullbytes auf 4 Byte.
+   */
+  fixed(data: Uint8Array, length = data.length, fill = 0): this {
+    const padded = (length + 3) & ~3;
+    this.ensure(padded);
+    const n = Math.min(data.length, length);
+    this.buf.set(n === data.length ? data : data.subarray(0, n), this.pos);
+    if (n < length) this.buf.fill(fill, this.pos + n, this.pos + length);
+    if (length < padded) this.buf.fill(0, this.pos + length, this.pos + padded);
+    this.pos += padded;
+    return this;
+  }
+
   /** Byte-Kette mit Länge (xdr_cstring, xdr_opaque mit Länge). */
   opaque(data: Uint8Array): this {
     const n = data.length;
