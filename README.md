@@ -124,8 +124,9 @@ Kopf von [bench/runner.ts](bench/runner.ts).
 
 Einmalig, ohne root: `npm run bench:setup-wsl` (bzw. in WSL `bash bench/setup/wsl.sh`). Das Skript
 installiert Node und .NET im Home-Verzeichnis und legt die Arbeitskopie `~/fastfirebird` an, die den
-**committeten** Stand dieses Repos per git holt. Ohne `build-essential` in WSL fehlt dort der
-Vergleichstreiber node-firebird-driver-native (natives Addon); er erscheint dann als n/a.
+**committeten** Stand dieses Repos per git holt. Der Vergleichstreiber node-firebird-driver-native braucht in WSL
+`build-essential` (natives Addon) und `libtommath1` (von libfbclient benötigt): `sudo apt install build-essential
+libtommath1`. Fehlt eines davon, erscheint er als n/a.
 
 ## Korrektheits-Oracle
 

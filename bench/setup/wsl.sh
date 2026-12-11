@@ -67,6 +67,11 @@ fi
 
 # --- Firebird-5-Clientbibliothek für node-firebird-driver-native
 node bench/setup/fbclient.ts
+# libfbclient aus dem Firebird-5-Paket braucht libtommath vom System (Ubuntu: libtommath1, braucht root)
+if ldd .tools/fbclient-linux-x64/plain/lib/libfbclient.so 2>/dev/null | grep -q "not found"; then
+  echo "HINWEIS: libfbclient lädt nicht ($(ldd .tools/fbclient-linux-x64/plain/lib/libfbclient.so | grep 'not found' | awk '{print $1}' | tr '\n' ' ')),"
+  echo "         node-firebird-driver-native wird in WSL übersprungen. Abhilfe: sudo apt install libtommath1"
+fi
 
 # --- .NET-Suite bauen (inkrementell)
 dotnet build -c Release bench/dotnet -v quiet -nologo

@@ -5,6 +5,8 @@
 // Nicht unterstützt: B5 (keine Batch-API im Treiber). B7: der Treiber hat keinen Pool, der Adapter
 // verwendet einen minimalen Pool mit fester Größe.
 
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { crc32 } from 'node:zlib';
 import { clientDir, clientLibrary } from '../../setup/fbclient.ts';
@@ -35,6 +37,24 @@ export function envFor(id: ScenarioId): Record<string, string> {
 function client(id: ScenarioId): Any {
   const { createNativeClient } = require('node-firebird-driver-native');
   return createNativeClient(clientLibrary(variantFor(id)));
+}
+
+/**
+ * Unter Linux braucht libfbclient aus dem Firebird-5-Paket libtommath vom System (nicht im Paket). Fehlt sie,
+ * scheitert das Laden erst im Treiber mit einer allgemeinen Meldung; hier wird es vorher erkannt.
+ */
+function missingLinuxLibraries(): string | undefined {
+  if (process.platform !== 'linux' || !existsSync(clientLibrary('plain'))) return undefined;
+  let out: string;
+  try {
+    out = execFileSync('ldd', [clientLibrary('plain')], { encoding: 'utf8' });
+  } catch {
+    return undefined; // ohne ldd: der Treiber meldet es selbst
+  }
+  const missing = [...out.matchAll(/^\s*(\S+) => not found/gm)].map((m) => m[1]);
+  if (missing.length === 0) return undefined;
+  const hint = missing.some((m) => m.startsWith('libtommath')) ? ' (Ubuntu: sudo apt install libtommath1)' : '';
+  return `Firebird-Clientbibliothek lädt nicht, es fehlt ${missing.join(', ')}${hint}`;
 }
 
 async function wire(att: Any): Promise<WireInfo> {
@@ -112,11 +132,11 @@ export const driver: Driver = {
   unavailable() {
     try {
       require('node-firebird-native-api');
-      return undefined;
     } catch {
       // Typisch für WSL ohne build-essential: node-gyp konnte das Addon bei npm ci nicht bauen
       return 'natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)';
     }
+    return missingLinuxLibraries();
   },
   create(id: ScenarioId, mode: Mode) {
     switch (id) {
