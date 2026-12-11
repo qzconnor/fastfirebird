@@ -1,0 +1,570 @@
+{
+  "$comment": "Gemeinsame Szenarien für bench/dotnet und bench/node. Änderungen hier gelten für beide Suiten. Spezifikation: HANDOVER.md (Benchmarks, Testdaten, Prüfsumme).",
+  "version": 1,
+  "generatorVersion": 1,
+  "seed": 20261211,
+  "server": {
+    "host": "localhost",
+    "port": 3055,
+    "database": "/var/lib/firebird/data/bench.fdb",
+    "user": "SYSDBA",
+    "password": "masterkey",
+    "charset": "UTF8"
+  },
+  "measure": {
+    "warmup": 2,
+    "iterations": 5
+  },
+  "transactions": {
+    "read": {
+      "isolation": "READ_COMMITTED",
+      "recordVersion": true,
+      "access": "READ_ONLY",
+      "wait": true
+    },
+    "write": {
+      "isolation": "SNAPSHOT",
+      "access": "READ_WRITE",
+      "wait": true
+    }
+  },
+  "data": {
+    "b3Rows": 1000000,
+    "b4Rows": 100000,
+    "strPool": 4093,
+    "chrPool": 1009
+  },
+  "scenarios": {
+    "B1": {
+      "title": "Verbindung aufbauen + trennen (ohne Pool)",
+      "connects": 100,
+      "quick": {
+        "connects": 20
+      }
+    },
+    "B2": {
+      "title": "SELECT 1 FROM RDB$DATABASE, vorbereitet",
+      "sql": "SELECT 1 FROM RDB$DATABASE",
+      "executions": 10000,
+      "quick": {
+        "executions": 1000
+      },
+      "transaction": "read"
+    },
+    "B3": {
+      "title": "1 Mio. Zeilen x 10 gemischte Spalten",
+      "sql": "SELECT id, c_bigint, c_double, c_varchar, c_timestamp, c_numeric, c_boolean, c_date, c_char, c_nint FROM b3 WHERE id <= {rows} ORDER BY id",
+      "rows": 1000000,
+      "quick": {
+        "rows": 100000
+      },
+      "columns": [
+        {
+          "name": "ID",
+          "sql": "id",
+          "type": "int"
+        },
+        {
+          "name": "C_BIGINT",
+          "sql": "c_bigint",
+          "type": "bigint"
+        },
+        {
+          "name": "C_DOUBLE",
+          "sql": "c_double",
+          "type": "double"
+        },
+        {
+          "name": "C_VARCHAR",
+          "sql": "c_varchar",
+          "type": "varchar",
+          "length": 50
+        },
+        {
+          "name": "C_TIMESTAMP",
+          "sql": "c_timestamp",
+          "type": "timestamp"
+        },
+        {
+          "name": "C_NUMERIC",
+          "sql": "c_numeric",
+          "type": "numeric",
+          "scale": 4
+        },
+        {
+          "name": "C_BOOLEAN",
+          "sql": "c_boolean",
+          "type": "boolean"
+        },
+        {
+          "name": "C_DATE",
+          "sql": "c_date",
+          "type": "date"
+        },
+        {
+          "name": "C_CHAR",
+          "sql": "c_char",
+          "type": "char",
+          "length": 10
+        },
+        {
+          "name": "C_NINT",
+          "sql": "c_nint",
+          "type": "int",
+          "nullable": true
+        }
+      ],
+      "transaction": "read",
+      "modes": [
+        "cursor",
+        "arrays",
+        "objects"
+      ]
+    },
+    "B4": {
+      "title": "100.000 Zeilen x 50 Spalten",
+      "sql": "SELECT c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47, c48, c49, c50 FROM b4 WHERE c01 <= {rows} ORDER BY c01",
+      "rows": 100000,
+      "quick": {
+        "rows": 10000
+      },
+      "columns": [
+        {
+          "name": "C01",
+          "sql": "c01",
+          "type": "int"
+        },
+        {
+          "name": "C02",
+          "sql": "c02",
+          "type": "bigint"
+        },
+        {
+          "name": "C03",
+          "sql": "c03",
+          "type": "double"
+        },
+        {
+          "name": "C04",
+          "sql": "c04",
+          "type": "varchar",
+          "length": 50
+        },
+        {
+          "name": "C05",
+          "sql": "c05",
+          "type": "timestamp"
+        },
+        {
+          "name": "C06",
+          "sql": "c06",
+          "type": "numeric",
+          "scale": 4
+        },
+        {
+          "name": "C07",
+          "sql": "c07",
+          "type": "boolean"
+        },
+        {
+          "name": "C08",
+          "sql": "c08",
+          "type": "date"
+        },
+        {
+          "name": "C09",
+          "sql": "c09",
+          "type": "char",
+          "length": 10
+        },
+        {
+          "name": "C10",
+          "sql": "c10",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "C11",
+          "sql": "c11",
+          "type": "int"
+        },
+        {
+          "name": "C12",
+          "sql": "c12",
+          "type": "bigint"
+        },
+        {
+          "name": "C13",
+          "sql": "c13",
+          "type": "double"
+        },
+        {
+          "name": "C14",
+          "sql": "c14",
+          "type": "varchar",
+          "length": 50
+        },
+        {
+          "name": "C15",
+          "sql": "c15",
+          "type": "timestamp"
+        },
+        {
+          "name": "C16",
+          "sql": "c16",
+          "type": "numeric",
+          "scale": 4
+        },
+        {
+          "name": "C17",
+          "sql": "c17",
+          "type": "boolean"
+        },
+        {
+          "name": "C18",
+          "sql": "c18",
+          "type": "date"
+        },
+        {
+          "name": "C19",
+          "sql": "c19",
+          "type": "char",
+          "length": 10
+        },
+        {
+          "name": "C20",
+          "sql": "c20",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "C21",
+          "sql": "c21",
+          "type": "int"
+        },
+        {
+          "name": "C22",
+          "sql": "c22",
+          "type": "bigint"
+        },
+        {
+          "name": "C23",
+          "sql": "c23",
+          "type": "double"
+        },
+        {
+          "name": "C24",
+          "sql": "c24",
+          "type": "varchar",
+          "length": 50
+        },
+        {
+          "name": "C25",
+          "sql": "c25",
+          "type": "timestamp"
+        },
+        {
+          "name": "C26",
+          "sql": "c26",
+          "type": "numeric",
+          "scale": 4
+        },
+        {
+          "name": "C27",
+          "sql": "c27",
+          "type": "boolean"
+        },
+        {
+          "name": "C28",
+          "sql": "c28",
+          "type": "date"
+        },
+        {
+          "name": "C29",
+          "sql": "c29",
+          "type": "char",
+          "length": 10
+        },
+        {
+          "name": "C30",
+          "sql": "c30",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "C31",
+          "sql": "c31",
+          "type": "int"
+        },
+        {
+          "name": "C32",
+          "sql": "c32",
+          "type": "bigint"
+        },
+        {
+          "name": "C33",
+          "sql": "c33",
+          "type": "double"
+        },
+        {
+          "name": "C34",
+          "sql": "c34",
+          "type": "varchar",
+          "length": 50
+        },
+        {
+          "name": "C35",
+          "sql": "c35",
+          "type": "timestamp"
+        },
+        {
+          "name": "C36",
+          "sql": "c36",
+          "type": "numeric",
+          "scale": 4
+        },
+        {
+          "name": "C37",
+          "sql": "c37",
+          "type": "boolean"
+        },
+        {
+          "name": "C38",
+          "sql": "c38",
+          "type": "date"
+        },
+        {
+          "name": "C39",
+          "sql": "c39",
+          "type": "char",
+          "length": 10
+        },
+        {
+          "name": "C40",
+          "sql": "c40",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "C41",
+          "sql": "c41",
+          "type": "int"
+        },
+        {
+          "name": "C42",
+          "sql": "c42",
+          "type": "bigint"
+        },
+        {
+          "name": "C43",
+          "sql": "c43",
+          "type": "double"
+        },
+        {
+          "name": "C44",
+          "sql": "c44",
+          "type": "varchar",
+          "length": 50
+        },
+        {
+          "name": "C45",
+          "sql": "c45",
+          "type": "timestamp"
+        },
+        {
+          "name": "C46",
+          "sql": "c46",
+          "type": "numeric",
+          "scale": 4
+        },
+        {
+          "name": "C47",
+          "sql": "c47",
+          "type": "boolean"
+        },
+        {
+          "name": "C48",
+          "sql": "c48",
+          "type": "date"
+        },
+        {
+          "name": "C49",
+          "sql": "c49",
+          "type": "char",
+          "length": 10
+        },
+        {
+          "name": "C50",
+          "sql": "c50",
+          "type": "int",
+          "nullable": true
+        }
+      ],
+      "transaction": "read",
+      "modes": [
+        "cursor",
+        "arrays"
+      ]
+    },
+    "B5": {
+      "title": "100.000 Zeilen einfügen (Batch-API)",
+      "rows": 100000,
+      "quick": {
+        "rows": 10000
+      },
+      "batchRows": 10000,
+      "sourceSql": "SELECT id, c_bigint, c_double, c_varchar, c_timestamp, c_numeric, c_boolean, c_date, c_char, c_nint FROM b3 WHERE id <= {rows} ORDER BY id",
+      "columns": [
+        {
+          "name": "ID",
+          "sql": "id",
+          "type": "int"
+        },
+        {
+          "name": "C_BIGINT",
+          "sql": "c_bigint",
+          "type": "bigint"
+        },
+        {
+          "name": "C_DOUBLE",
+          "sql": "c_double",
+          "type": "double"
+        },
+        {
+          "name": "C_VARCHAR",
+          "sql": "c_varchar",
+          "type": "varchar",
+          "length": 50
+        },
+        {
+          "name": "C_TIMESTAMP",
+          "sql": "c_timestamp",
+          "type": "timestamp"
+        },
+        {
+          "name": "C_NUMERIC",
+          "sql": "c_numeric",
+          "type": "numeric",
+          "scale": 4
+        },
+        {
+          "name": "C_BOOLEAN",
+          "sql": "c_boolean",
+          "type": "boolean"
+        },
+        {
+          "name": "C_DATE",
+          "sql": "c_date",
+          "type": "date"
+        },
+        {
+          "name": "C_CHAR",
+          "sql": "c_char",
+          "type": "char",
+          "length": 10
+        },
+        {
+          "name": "C_NINT",
+          "sql": "c_nint",
+          "type": "int",
+          "nullable": true
+        }
+      ],
+      "recreateSql": "RECREATE TABLE b5 (id INTEGER NOT NULL PRIMARY KEY, c_bigint BIGINT NOT NULL, c_double DOUBLE PRECISION NOT NULL, c_varchar VARCHAR(50) CHARACTER SET UTF8 NOT NULL, c_timestamp TIMESTAMP NOT NULL, c_numeric NUMERIC(18,4) NOT NULL, c_boolean BOOLEAN NOT NULL, c_date DATE NOT NULL, c_char CHAR(10) CHARACTER SET UTF8 NOT NULL, c_nint INTEGER)",
+      "insertSql": "INSERT INTO b5 (id, c_bigint, c_double, c_varchar, c_timestamp, c_numeric, c_boolean, c_date, c_char, c_nint) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "verifySql": "SELECT COUNT(*) FROM b5 JOIN b3 ON b3.id = b5.id WHERE b3.c_bigint = b5.c_bigint AND b3.c_double = b5.c_double AND b3.c_varchar = b5.c_varchar AND b3.c_timestamp = b5.c_timestamp AND b3.c_numeric = b5.c_numeric AND b3.c_boolean = b5.c_boolean AND b3.c_date = b5.c_date AND b3.c_char = b5.c_char AND b3.c_nint IS NOT DISTINCT FROM b5.c_nint",
+      "transaction": "write"
+    },
+    "B6": {
+      "title": "BLOB 100 MiB schreiben (B6w) und lesen (B6r)",
+      "bytes": 104857600,
+      "quick": {
+        "bytes": 10485760
+      },
+      "chunkBytes": 65536,
+      "recreateSql": "RECREATE TABLE b6 (id INTEGER NOT NULL PRIMARY KEY, data BLOB SUB_TYPE BINARY)",
+      "insertSql": "INSERT INTO b6 (id, data) VALUES (1, ?)",
+      "selectSql": "SELECT data FROM b6 WHERE id = 1",
+      "verifySql": "SELECT OCTET_LENGTH(data), HASH(data USING CRC32) FROM b6 WHERE id = 1",
+      "transaction": "write",
+      "parts": [
+        "B6w",
+        "B6r"
+      ]
+    },
+    "B7": {
+      "title": "1.000 kleine Queries parallel über Pool (Größe 10)",
+      "sql": "SELECT id, c_bigint, c_double, c_varchar, c_timestamp, c_numeric, c_boolean, c_date, c_char, c_nint FROM b3 WHERE id = ?",
+      "queries": 1000,
+      "quick": {
+        "queries": 200
+      },
+      "poolSize": 10,
+      "columns": [
+        {
+          "name": "ID",
+          "sql": "id",
+          "type": "int"
+        },
+        {
+          "name": "C_BIGINT",
+          "sql": "c_bigint",
+          "type": "bigint"
+        },
+        {
+          "name": "C_DOUBLE",
+          "sql": "c_double",
+          "type": "double"
+        },
+        {
+          "name": "C_VARCHAR",
+          "sql": "c_varchar",
+          "type": "varchar",
+          "length": 50
+        },
+        {
+          "name": "C_TIMESTAMP",
+          "sql": "c_timestamp",
+          "type": "timestamp"
+        },
+        {
+          "name": "C_NUMERIC",
+          "sql": "c_numeric",
+          "type": "numeric",
+          "scale": 4
+        },
+        {
+          "name": "C_BOOLEAN",
+          "sql": "c_boolean",
+          "type": "boolean"
+        },
+        {
+          "name": "C_DATE",
+          "sql": "c_date",
+          "type": "date"
+        },
+        {
+          "name": "C_CHAR",
+          "sql": "c_char",
+          "type": "char",
+          "length": 10
+        },
+        {
+          "name": "C_NINT",
+          "sql": "c_nint",
+          "type": "int",
+          "nullable": true
+        }
+      ]
+    },
+    "B8": {
+      "title": "B3 mit Wire Encryption (Arc4)",
+      "basedOn": "B3",
+      "wireCrypt": "Required",
+      "wireCryptPlugin": "Arc4",
+      "modes": [
+        "cursor"
+      ]
+    }
+  }
+}
