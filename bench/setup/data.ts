@@ -191,3 +191,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       : `Benchmark-Daten aktuell (${res.fingerprint})`,
   );
 }
+
+/** Wirksame Server-Konfiguration (firebird.conf ohne Kommentare, inkl. FIREBIRD_CONF_*-Einträge). */
+export function serverConfig(): string[] | undefined {
+  const r = spawnSync('docker', ['compose', 'exec', '-T', 'fb5', 'cat', '/opt/firebird/firebird.conf'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, MSYS_NO_PATHCONV: '1' },
+  });
+  if (r.status !== 0) return undefined;
+  return r.stdout
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l !== '' && !l.startsWith('#'));
+}
