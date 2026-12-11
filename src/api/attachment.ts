@@ -1,11 +1,14 @@
-// Öffentliche API für Verbindungen (M1: verbinden, anlegen, trennen, löschen).
+// Öffentliche API für Verbindungen: verbinden, anlegen, trennen, löschen; Transaktionen und Anweisungen.
 
 import { normalizeLogin } from '../auth/login.ts';
 import { DEFAULT_AUTH_PLUGINS } from '../auth/plugins.ts';
 import { Dpb } from '../wire/clumplets.ts';
 import { WireConnection } from '../wire/connection.ts';
+import { continuationItems, DescriptionBuilder, PREPARE_INFO_ITEMS } from '../wire/describe.ts';
 import { parseInfo, parseStringList } from '../wire/info.ts';
+import type { ValueOptions } from '../wire/message.ts';
 import {
+  DSQL_drop,
   isc_dpb_client_version,
   isc_dpb_force_write,
   isc_dpb_lc_ctype,
@@ -21,6 +24,9 @@ import {
   isc_info_firebird_version,
   Op,
 } from '../wire/protocol.ts';
+import { Session } from './session.ts';
+import { type ExecuteOptions, type QueryResult, Statement } from './statement.ts';
+import { buildTpb, Transaction, type TransactionOptions } from './transaction.ts';
 
 export const VERSION = '0.0.0';
 
@@ -42,6 +48,8 @@ export interface ConnectOptions {
   authPlugins?: readonly string[];
   /** Zeit für den TCP-Verbindungsaufbau in ms; Standard ohne Grenze. */
   connectTimeout?: number;
+  /** Darstellung der Werte in Ergebniszeilen (Standard siehe DEFAULT_VALUE_OPTIONS). */
+  values?: Partial<ValueOptions>;
 }
 
 export interface CreateDatabaseOptions extends ConnectOptions {
@@ -91,7 +99,7 @@ async function open(o: ConnectOptions, op: typeof Op.attach | typeof Op.create, 
     const dpb = baseDpb(o, user);
     extend?.(dpb);
     await wire.attach(op, dpb);
-    return new Attachment(wire);
+    return new Attachment(new Session(wire, o.charset ?? 'UTF8', o.values));
   } catch (e) {
     wire.close();
     throw e;
@@ -112,12 +120,23 @@ export function createDatabase(options: CreateDatabaseOptions): Promise<Attachme
   });
 }
 
+/** Optionen für query(): Ausführung plus optional eine bestehende Transaktion. */
+export interface QueryOptions extends ExecuteOptions {
+  /** Ohne Angabe läuft die Abfrage in einer eigenen Transaktion, die danach festgeschrieben wird. */
+  transaction?: Transaction;
+}
+
+/** Größe des Info-Puffers bei prepare; reicht er nicht, wird mit isc_info_sql_sqlda_start nachgefragt. */
+const DESCRIBE_BUFFER = 65535;
+
 export class Attachment {
+  private readonly session: Session;
   private readonly wire: WireConnection;
 
   /** @internal */
-  constructor(wire: WireConnection) {
-    this.wire = wire;
+  constructor(session: Session) {
+    this.session = session;
+    this.wire = session.wire;
   }
 
   /** Ausgehandelte Protokollversion, z. B. 18. */
@@ -139,7 +158,8 @@ export class Attachment {
    * Liefert je Kennung die rohen Daten der Antwort.
    */
   async databaseInfo(items: readonly number[], bufferLength = 1024): Promise<Map<number, Buffer>> {
-    return parseInfo(await this.wire.infoDatabase(Buffer.from([...items, isc_info_end]), bufferLength));
+    const request = Buffer.from([...items, isc_info_end]);
+    return parseInfo(await this.session.run((wire) => wire.infoDatabase(request, bufferLength)));
   }
 
   /** Versionstexte des Servers (isc_info_firebird_version), z. B. ["LI-V5.0.4.1812 Firebird 5.0", ...]. */
@@ -148,13 +168,70 @@ export class Attachment {
     return data ? parseStringList(data) : [];
   }
 
+  /** Transaktion starten (Standard: READ COMMITTED, lesen und schreiben, warten). */
+  async startTransaction(options?: TransactionOptions): Promise<Transaction> {
+    const tpb = buildTpb(options);
+    const handle = await this.session.run((wire) => wire.startTransaction(tpb));
+    return new Transaction(this.session, handle);
+  }
+
+  /** Anweisung vorbereiten. Nach Gebrauch mit Statement.close() freigeben. */
+  async prepare(transaction: Transaction, sql: string): Promise<Statement> {
+    transaction.check();
+    return this.session.run(async (wire) => {
+      const prepared = await wire.prepare(transaction.handle, sql, SQL_DIALECT, PREPARE_INFO_ITEMS, DESCRIBE_BUFFER);
+      try {
+        const builder = new DescriptionBuilder();
+        let missing = builder.parse(prepared.info);
+        while (missing !== undefined) {
+          const from = builder.nextIndex(missing);
+          const more = await wire.infoSql(prepared.statement, continuationItems(missing, from), DESCRIBE_BUFFER);
+          missing = builder.parse(more);
+          if (missing !== undefined && builder.nextIndex(missing) <= from)
+            throw new Error('Anweisungsbeschreibung: keine weiteren Daten vom Server');
+        }
+        return new Statement(this.session, prepared.statement, builder.result(), sql);
+      } catch (e) {
+        await wire.freeStatement(prepared.statement, DSQL_drop).catch(() => {});
+        throw e;
+      }
+    });
+  }
+
+  /**
+   * Anweisung vorbereiten, ausführen, alle Zeilen holen und freigeben. Ohne options.transaction in einer eigenen
+   * Transaktion, die bei Erfolg festgeschrieben und bei Fehlern zurückgerollt wird.
+   */
+  async query<R = Record<string, unknown>>(
+    sql: string,
+    params: readonly unknown[] = [],
+    options: QueryOptions = {},
+  ): Promise<QueryResult<R>> {
+    const own = options.transaction === undefined;
+    const transaction = options.transaction ?? (await this.startTransaction());
+    try {
+      const statement = await this.prepare(transaction, sql);
+      let result: QueryResult<R>;
+      try {
+        result = await statement.execute<R>(transaction, params, options);
+      } finally {
+        await statement.close();
+      }
+      if (own) await transaction.commit();
+      return result;
+    } catch (e) {
+      if (own && transaction.active) await transaction.rollback().catch(() => {});
+      throw e;
+    }
+  }
+
   /** Verbindung zur Datenbank trennen. */
   async detach(): Promise<void> {
-    await this.wire.detach();
+    await this.session.run((wire) => wire.detach());
   }
 
   /** Angemeldete Datenbank löschen; die Verbindung endet damit. */
   async dropDatabase(): Promise<void> {
-    await this.wire.dropDatabase();
+    await this.session.run((wire) => wire.dropDatabase());
   }
 }
