@@ -1,10 +1,11 @@
 // Der eigene Treiber. Stand M3: B1 (Verbindung), B2 (vorbereitete Anweisung), B3/B4 in den Modi cursor
-// (for await über Attachment.openCursor), arrays und objects. Batch, Streams und Pool folgen mit M5 und M6
-// (HANDOVER.md). Verbindung unverschlüsselt wie das .NET-Gegenstück in B1–B7.
+// (Attachment.openReader mit typisierten Gettern je Spalte, wie FbDataReader in bench/dotnet), arrays und objects.
+// Batch, Streams und Pool folgen mit M5 und M6 (HANDOVER.md). Verbindung unverschlüsselt wie das .NET-Gegenstück in
+// B1–B7.
 
-import { type Attachment, connect, type TransactionOptions, VERSION } from '../../../src/index.ts';
+import { type Attachment, connect, type RowView, type TransactionOptions, VERSION } from '../../../src/index.ts';
 import { ColumnHasher, checksumOf } from '../checksum.ts';
-import { columns, type Mode, param, type ScenarioId, server, sql } from '../config.ts';
+import { type Column, columns, type Mode, param, type ScenarioId, server, sql } from '../config.ts';
 import { type Driver, type ScenarioImpl, WIRE_SQL, type WireInfo } from './types.ts';
 
 function options() {
@@ -27,6 +28,27 @@ async function wire(att: Attachment): Promise<WireInfo> {
   return { encrypted: r.ENCRYPTED, plugin: r.PLUGIN, compressed: r.COMPRESSED, engine: r.ENGINE };
 }
 
+/** Typisierter Getter je Spaltenart (wie Checksum.Row in bench/dotnet: GetInt32, GetInt64, GetString, …). */
+function getter(c: Column): (row: RowView, i: number) => unknown {
+  switch (c.type) {
+    case 'int':
+    case 'double':
+    case 'numeric':
+      return (row, i) => row.getNumber(i);
+    case 'boolean':
+      return (row, i) => row.getBoolean(i);
+    case 'bigint':
+      // number bis 2^53, darüber bigint (Standarddarstellung)
+      return (row, i) => row.getValue(i);
+    case 'varchar':
+    case 'char':
+      return (row, i) => row.getString(i);
+    case 'timestamp':
+    case 'date':
+      return (row, i) => row.getDate(i);
+  }
+}
+
 /** B3/B4: Ergebnis vollständig lesen. */
 function readScenario(id: 'B3' | 'B4', mode: Mode): ScenarioImpl {
   const query = sql(id);
@@ -42,7 +64,14 @@ function readScenario(id: 'B3' | 'B4', mode: Mode): ScenarioImpl {
       const tx = await att.startTransaction(READ);
       const h = new ColumnHasher(cols);
       if (mode === 'cursor') {
-        for await (const row of await att.openCursor<unknown[]>(query, [], { transaction: tx, rowMode: 'arrays' })) h.array(row);
+        const get = cols.map(getter);
+        const values = new Array<unknown>(cols.length);
+        for await (const row of (await att.openReader(query, [], { transaction: tx })).batches()) {
+          while (row.next()) {
+            for (let i = 0; i < values.length; i++) values[i] = row.isNull(i) ? null : get[i](row, i);
+            h.array(values);
+          }
+        }
       } else if (mode === 'arrays') {
         const { rows } = await att.query<unknown[]>(query, [], { transaction: tx, rowMode: 'arrays' });
         for (const row of rows) h.array(row);
