@@ -3,12 +3,36 @@
 Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht (kein fbclient, keine nativen Addons).
 Ziel, Regeln und Meilensteine: [HANDOVER.md](HANDOVER.md). Messergebnisse: [BENCHMARKS.md](BENCHMARKS.md).
 
-Stand: Meilenstein M0 (Benchmark-Infrastruktur), der Treiber selbst existiert noch nicht.
+Stand: Meilenstein M1. Der Treiber verbindet sich, meldet sich an (Srp256, Srp, Legacy_Auth), legt Datenbanken an und löscht sie. SQL folgt mit M2.
 
 ## Voraussetzungen
 
 - Node 24 (Tests auch auf Node 22), .NET SDK 10, Docker Desktop (unter Windows mit WSL2-Backend)
 - `npm ci`
+
+## Verwendung (Stand M1)
+
+```ts
+import { connect, createDatabase, FirebirdError } from 'fastfirebird';
+
+const db = await connect({ host: 'localhost', port: 3050, database: '/data/test.fdb', user: 'SYSDBA', password: 'masterkey' });
+console.log(db.protocolVersion, db.authPlugin, await db.serverVersions());
+await db.detach();
+
+try {
+  await connect({ database: '/data/test.fdb', user: 'SYSDBA', password: 'falsch' });
+} catch (e) {
+  if (e instanceof FirebirdError) console.log(e.gdscode, e.symbol, e.sqlState, e.message); // 335544472 login 28000 ...
+}
+```
+
+## Tests
+
+```sh
+npm test                          # Unit- und Integrationstests; nicht erreichbare Testserver werden übersprungen
+FFB_REQUIRE_SERVERS=1 npm test    # Integrationstests müssen laufen (Server vorher mit npm run db:up starten)
+node scripts/gen-messages.ts      # src/errors/messages.ts aus den Firebird-Quellen neu erzeugen (siehe Dateikopf)
+```
 
 ## Server
 

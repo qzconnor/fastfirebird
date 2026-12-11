@@ -1,0 +1,144 @@
+{
+  "date": "2026-12-11T16:18:05.213Z",
+  "commit": "0efcbaf",
+  "dirty": false,
+  "host": "wsl2",
+  "quick": false,
+  "environment": {
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "cpu": "AMD Ryzen 9 7950X 16-Core Processor",
+    "logicalCpus": 32,
+    "memoryGb": 23,
+    "node": "v24.22.1",
+    "dotnetSdk": "10.0.401",
+    "server": "firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen)",
+    "dotnetPacketSize": 32767
+  },
+  "tcpConnectMedianMs": 0.2671085000000062,
+  "scenarios": [
+    {
+      "id": "B1",
+      "title": "Verbindung aufbauen + trennen (ohne Pool)",
+      "results": [
+        {
+          "client": "dotnet",
+          "driver": "FirebirdClient",
+          "mode": "connect",
+          "driverVersion": "10.3.4.0",
+          "checksum": {
+            "rows": 100,
+            "cols": []
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 98430976,
+          "stats": {
+            "medianMs": 641.270926,
+            "p95Ms": 674.1117292,
+            "minMs": 610.331505,
+            "maxMs": 680.431447,
+            "timesMs": [
+              641.270926,
+              680.431447,
+              628.715663,
+              648.832858,
+              610.331505
+            ],
+            "warmupMs": [
+              712.657068,
+              642.578751
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "connect",
+          "checksum": {
+            "rows": 100,
+            "cols": []
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 111128576,
+          "stats": {
+            "medianMs": 546.9775550000004,
+            "p95Ms": 564.6803758,
+            "minMs": 541.7637569999997,
+            "maxMs": 566.906166,
+            "timesMs": [
+              546.578933,
+              566.906166,
+              555.7772150000001,
+              541.7637569999997,
+              546.9775550000004
+            ],
+            "warmupMs": [
+              571.399293,
+              543.6390430000001
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "connect",
+          "checksum": {
+            "rows": 100,
+            "cols": []
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 103067648,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 910.9836190000001,
+            "p95Ms": 929.8600957999995,
+            "minMs": 881.859837,
+            "maxMs": 932.8499889999994,
+            "timesMs": [
+              910.9836190000001,
+              917.9005230000002,
+              932.8499889999994,
+              887.7106809999996,
+              881.859837
+            ],
+            "warmupMs": [
+              941.375627,
+              885.3965029999999
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "connect",
+          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+        }
+      ]
+    }
+  ]
+}

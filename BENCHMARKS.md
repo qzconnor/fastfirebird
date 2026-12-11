@@ -8,13 +8,15 @@ Der Teil zwischen den AUTO-Markierungen wird vom Runner erzeugt. Zeiten sind Med
 
 ## Aktueller Stand
 
-### Windows: 11.12.2026 15:52, Commit `7e5901e`
+### Windows: 11.12.2026 17:17, Commit `0efcbaf`
 
-Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 47 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,86 ms. Rohdaten: [`20261211-1552-7e5901e-windows.json`](bench/results/20261211-1552-7e5901e-windows.json)
+Szenarien, die dieser Lauf nicht enthält: B2, B3, B4, B5, B6w, B6r, B7, B8 aus dem Lauf vom 11.12.2026 15:52, Commit `7e5901e` ([`20261211-1552-7e5901e-windows.json`](bench/results/20261211-1552-7e5901e-windows.json)).
+
+Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 47 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,58 ms. Rohdaten: [`20261211-1717-0efcbaf-windows.json`](bench/results/20261211-1717-0efcbaf-windows.json)
 
 | Szenario | Modus | .NET | fastfirebird | Verhältnis | Ziel | Ziel erreicht? |
 |---|---|---:|---:|---:|---:|:---:|
-| B1 Verbindung aufbauen + trennen (ohne Pool) | connect | 1.136 ms | noch nicht | – | ≤ 1,00 | – |
+| B1 Verbindung aufbauen + trennen (ohne Pool) | connect | 845,0 ms | 737,2 ms | ×0,87 | ≤ 1,00 | ✅ |
 | B2 SELECT 1 FROM RDB$DATABASE, vorbereitet | arrays | 17.310 ms | noch nicht | – | ≤ 1,00 | – |
 | B3 1 Mio. Zeilen x 10 gemischte Spalten | cursor | 6.203 ms | noch nicht | – | ≤ 1,00 | – |
 | B3 1 Mio. Zeilen x 10 gemischte Spalten | arrays | 6.203 ms | noch nicht | – | ≤ 1,30 | – |
@@ -31,9 +33,10 @@ Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 4
 
 | Szenario | Client | Modus | Median | p95 | Verhältnis zu .NET | Spitzen-RSS | Prüfsumme | Hinweise |
 |---|---|---|---:|---:|---:|---:|:---:|---|
-| B1 | .NET FirebirdClient 10.3.4.0 | connect | 1.136 ms | 1.178 ms | – | 74 MB | Referenz |  |
-| B1 | node-firebird 2.25.0 | connect | 1.349 ms | 1.445 ms | ×1,19 | 89 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B1 | node-firebird-driver-native 3.7.1 | connect | 1.312 ms | 1.362 ms | ×1,16 | 75 MB | ✅ |  |
+| B1 | .NET FirebirdClient 10.3.4.0 | connect | 845,0 ms | 887,3 ms | – | 74 MB | Referenz |  |
+| B1 | fastfirebird 0.0.0 | connect | 737,2 ms | 802,2 ms | ×0,87 | 91 MB | ✅ |  |
+| B1 | node-firebird 2.25.0 | connect | 1.063 ms | 1.073 ms | ×1,26 | 98 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B1 | node-firebird-driver-native 3.7.1 | connect | 1.067 ms | 1.146 ms | ×1,26 | 82 MB | ✅ |  |
 | B2 | .NET FirebirdClient 10.3.4.0 | arrays | 17.310 ms | 17.661 ms | – | 69 MB | Referenz |  |
 | B2 | node-firebird 2.25.0 | arrays | 9.091 ms | 9.143 ms | ×0,53 | 82 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
 | B2 | node-firebird-driver-native 3.7.1 | arrays | 5.686 ms | 5.999 ms | ×0,33 | 80 MB | ✅ |  |
@@ -67,13 +70,15 @@ Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 4
 
 </details>
 
-### Linux (WSL2): 11.12.2026 16:33, Commit `7e5901e`
+### Linux (WSL2): 11.12.2026 17:18, Commit `0efcbaf`
 
-Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 23 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,29 ms. Rohdaten: [`20261211-1633-7e5901e-wsl2.json`](bench/results/20261211-1633-7e5901e-wsl2.json)
+Szenarien, die dieser Lauf nicht enthält: B2, B3, B4, B5, B6w, B6r, B7, B8 aus dem Lauf vom 11.12.2026 16:33, Commit `7e5901e` ([`20261211-1633-7e5901e-wsl2.json`](bench/results/20261211-1633-7e5901e-wsl2.json)).
+
+Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 23 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,27 ms. Rohdaten: [`20261211-1718-0efcbaf-wsl2.json`](bench/results/20261211-1718-0efcbaf-wsl2.json)
 
 | Szenario | Modus | .NET | fastfirebird | Verhältnis | Ziel | Ziel erreicht? |
 |---|---|---:|---:|---:|---:|:---:|
-| B1 Verbindung aufbauen + trennen (ohne Pool) | connect | 772,8 ms | noch nicht | – | ≤ 1,00 | – |
+| B1 Verbindung aufbauen + trennen (ohne Pool) | connect | 641,3 ms | 547,0 ms | ×0,85 | ≤ 1,00 | ✅ |
 | B2 SELECT 1 FROM RDB$DATABASE, vorbereitet | arrays | 7.272 ms | noch nicht | – | ≤ 1,00 | – |
 | B3 1 Mio. Zeilen x 10 gemischte Spalten | cursor | 3.031 ms | noch nicht | – | ≤ 1,00 | – |
 | B3 1 Mio. Zeilen x 10 gemischte Spalten | arrays | 3.031 ms | noch nicht | – | ≤ 1,30 | – |
@@ -90,8 +95,9 @@ Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 
 
 | Szenario | Client | Modus | Median | p95 | Verhältnis zu .NET | Spitzen-RSS | Prüfsumme | Hinweise |
 |---|---|---|---:|---:|---:|---:|:---:|---|
-| B1 | .NET FirebirdClient 10.3.4.0 | connect | 772,8 ms | 780,3 ms | – | 94 MB | Referenz |  |
-| B1 | node-firebird 2.25.0 | connect | 1.079 ms | 1.094 ms | ×1,40 | 98 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B1 | .NET FirebirdClient 10.3.4.0 | connect | 641,3 ms | 674,1 ms | – | 94 MB | Referenz |  |
+| B1 | fastfirebird 0.0.0 | connect | 547,0 ms | 564,7 ms | ×0,85 | 106 MB | ✅ |  |
+| B1 | node-firebird 2.25.0 | connect | 911,0 ms | 929,9 ms | ×1,42 | 98 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
 | B1 | node-firebird-driver-native 3.7.1 | connect | – | – | – | – | – | nicht unterstützt: natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host) |
 | B2 | .NET FirebirdClient 10.3.4.0 | arrays | 7.272 ms | 7.342 ms | – | 90 MB | Referenz |  |
 | B2 | node-firebird 2.25.0 | arrays | 5.552 ms | 5.758 ms | ×0,76 | 93 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
@@ -130,6 +136,8 @@ Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 
 
 | Datum | Commit | Host | Datei |
 |---|---|---|---|
+| 11.12.2026 17:18 | `0efcbaf` | Linux (WSL2) | [20261211-1718-0efcbaf-wsl2.json](bench/results/20261211-1718-0efcbaf-wsl2.json) |
+| 11.12.2026 17:17 | `0efcbaf` | Windows | [20261211-1717-0efcbaf-windows.json](bench/results/20261211-1717-0efcbaf-windows.json) |
 | 11.12.2026 16:33 | `7e5901e` | Linux (WSL2) | [20261211-1633-7e5901e-wsl2.json](bench/results/20261211-1633-7e5901e-wsl2.json) |
 | 11.12.2026 15:52 | `7e5901e` | Windows | [20261211-1552-7e5901e-windows.json](bench/results/20261211-1552-7e5901e-windows.json) |
 
@@ -138,6 +146,27 @@ Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 
 ## Notizen
 
 _Analysen, Profile und Ursachen für verfehlte Ziele (bleibt beim Neuerzeugen erhalten)._
+
+### M1, 11.12.2026: Verbindungsaufbau (B1)
+
+**Ergebnis:** B1 erreicht das Ziel auf beiden Hosts. Windows: .NET 845 ms, fastfirebird 737 ms (×0,87). WSL2: .NET 641 ms, fastfirebird 547 ms (×0,85). Die anderen Szenarien folgen mit M2 bis M6; ihre Werte im Stand oben stammen aus dem M0-Lauf.
+
+**Wohin die Zeit geht** (Windows, je Verbindung, Median über 200 Verbindungen mit Halteverbindung):
+
+| Schritt | erste Fassung | mit OpenSSL-modPow |
+|---|---:|---:|
+| TCP-Aufbau (danach: inklusive A = gᵃ, parallel zum Aufbau) | 0,88 ms | 1,10 ms |
+| A = gᵃ mod N (Client-CPU) | 0,98 ms | (0,52 ms, in der Zeile darüber) |
+| `op_connect` → `op_accept_data` (Server rechnet B) | 1,41 ms | 1,97 ms |
+| SRP-Beweis M (Client-CPU) | 1,39 ms | 0,65 ms |
+| `op_attach` → `op_response` (Server prüft M, öffnet die Verbindung) | 2,60 ms | 2,39 ms |
+| `op_detach` → `op_response` | 0,47 ms | 0,44 ms |
+| **gesamt** | **8,60 ms** | **7,12 ms** |
+
+- Die modulare Potenzierung (1024 Bit) kostet mit BigInt ~1,1 ms, über OpenSSL ~0,44 ms. node:crypto bietet sie nur als Diffie-Hellman an. `createDiffieHellman` prüft dabei die Primzahl und kostet einmalig ~24 ms. Selbst kodierte DH-Schlüssel (DER, PKCS#8/SPKI) mit `crypto.diffieHellman` vermeiden das. Randwerte, die OpenSSL ablehnt, rechnet BigInt.
+- A wird berechnet, während der TCP-Aufbau läuft. Dass `op_connect` danach länger auf Antwort wartet, liegt am Server: Er hatte vorher die Rechenzeit des Clients als Vorlauf. In der Summe bleibt ein Gewinn.
+- Was übrig ist, sind drei Server-Rundläufe (~4,8 ms) und ~0,6 ms JavaScript außerhalb von SRP. Weniger Rundläufe gehen nicht: Ohne Verschlüsselung steckt der SRP-Beweis schon im `op_attach`.
+- node-firebird verbindet in B1 weiterhin verschlüsselt (ChaCha64, siehe M0). Sein Wert ist deshalb als „nicht wie erwartet“ markiert.
 
 ### M0, 11.12.2026: Ausgangslage und Befunde aus dem Messaufbau
 

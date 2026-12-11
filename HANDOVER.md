@@ -72,7 +72,7 @@ Versionen sind festgeschrieben und werden bei jedem Lauf in `BENCHMARKS.md` und 
 | Komponente | Version | Bemerkung |
 |---|---|---|
 | Firebird-Server (Docker) | `firebirdsql/firebird:5.0.4` | **einzige** Server-Version für die Benchmarks B1–B8 |
-| | `firebirdsql/firebird:4.0.7`, `:3.0.14` | nur Integrations- und Oracle-Tests |
+| | `firebirdsql/firebird:4.0.7`, `:3.0.14` | nur Integrations- und Oracle-Tests. Für die Auth-Tests erlauben sie zusätzlich Srp und Legacy_Auth (fb3: `AuthServer = Srp, Legacy_Auth`, fb4: `Srp256, Srp, Legacy_Auth`, beide `UserManager = Srp, Legacy_UserManager`); fb5 bleibt beim Standard |
 | .NET | .NET 10 (LTS), Release-Build | |
 | `FirebirdSql.Data.FirebirdClient` | 10.3.4 | spricht höchstens Protokoll 16 und als Wire Encryption nur Arc4 (NETProvider: `Client/Managed/ProtocolsSupported.cs`, `Client/Managed/FirebirdNetworkHandlingWrapper.cs`). In den Benchmarks mit `PacketSize=32767` (Maximum, Standard 8192), siehe unten |
 | BenchmarkDotNet | 0.15.8 | |
@@ -113,6 +113,8 @@ Alle Details in den Firebird-Quellen verifizieren.
 
 **Verbindung**
 - `op_connect` mit Liste unterstützter Protokollversionen: 13 bis 19. Laut `src/remote/protocol.h` im Zweig `v5.0-release` gilt 16 = `PROTOCOL_STMT_TOUT`, 18 = `PROTOCOL_FETCH_SCROLL`, 19 = `PROTOCOL_INLINE_BLOB`; welche Version 5.0.4 tatsächlich annimmt, zeigt `op_accept`. Antwort `op_accept` / `op_accept_data` / `op_cond_accept`.
+  - *Stand M1:* angeboten werden 13 bis 18. 19 kommt erst zusammen mit Statements und BLOBs: Ab 19 haben `op_prepare_statement`, `op_execute` und `op_fetch` zusätzliche Felder für die Inline-Größe (`protocol.h`: `p_sqlst_inline_blob_size`, `p_sqldata_inline_blob_size`), und der Server schickt BLOB-Inhalte unaufgefordert als `op_inline_blob` (`server.cpp`, ab Zeile 6033). Ausgehandelt werden derzeit: FB 3.0.14 → 15, FB 4.0.7 → 17, FB 5.0.4 → 18.
+  - *Stand M1:* Ohne Leitungsverschlüsselung (`CNCT_client_crypt` = Disabled; fehlt der Eintrag, nimmt der Server Enabled an) schickt der Server Salz und B schon in `op_accept_data`; der SRP-Beweis geht dann im DPB von `op_attach` mit (`isc_dpb_specific_auth_data`). Wechselt der Server das Plugin (FB 3: Srp statt Srp256), beginnt das neue Plugin im DPB von vorn, weitere Runden über `op_cont_auth`. `op_cond_accept` kommt nur mit Verschlüsselung (M4). Lehnt der Server die Anmeldung aus anderen Gründen als einem falschen Passwort ab (z. B. kein gemeinsames Plugin), meldet er dem Client nur `isc_login_error`; den Grund schreibt er ins `firebird.log`.
 - Auth-Plugins: Srp256 (Standard), Srp, Legacy_Auth; Fortsetzung über `op_cont_auth`.
 - `op_crypt`: Wire Encryption mit ChaCha (via `node:crypto`) und Arc4. Geprüft am 11.12.2026: Node 24 (OpenSSL 3.5) hat kein RC4 (`ERR_OSSL_EVP_UNSUPPORTED`), Arc4 braucht also eine eigene Implementierung; `chacha20` ist verfügbar. Arc4 ist für B8 maßgeblich, weil der .NET-Treiber nur Arc4 kann.
 - Wire Compression (zlib) optional, standardmäßig **aus**.
@@ -133,6 +135,7 @@ Alle Details in den Firebird-Quellen verifizieren.
 - BLOBs: `op_create_blob2`, `op_open_blob2`, `op_get_segment`, `op_put_segment`, `op_close_blob`, `op_seek_blob`; Streaming-API.
 - Batch-API (Protokoll ≥ 16): `op_batch_create`, `op_batch_msg`, `op_batch_exec`, `op_batch_rls`, inkl. Fehler pro Zeile.
 - Fehler: Statusvektor vollständig parsen (gdscode, Argumente, SQLSTATE), Meldungstext lesbar zusammensetzen.
+  - *Stand M1:* Die Meldungstexte erzeugt `scripts/gen-messages.ts` aus `src/include/firebird/impl/msg/*.h` der Firebird-Quellen nach `src/errors/messages.ts` (1902 Meldungen, 170 KB). **Offen:** Die Texte stehen unter der IDPL; ob sie so im Paket mitgeliefert werden dürfen bzw. welcher Lizenzhinweis nötig ist, muss der Auftraggeber entscheiden. Ohne die Tabelle blieben nur Fehlercode und Argumente; Symbol, SQLCODE, SQLSTATE-Zuordnung und Text stammen aus derselben Quelle.
 
 ---
 
