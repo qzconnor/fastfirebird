@@ -30,8 +30,8 @@ const manual: Expected[] = JSON.parse(readFileSync(join(dir, 'manual.json'), 'ut
 /**
  * SQLSTATE: Firebird schickt bei diesen Fehlern keinen SQLSTATE mit. fbclient (fb_sqlstate) nimmt dann den
  * ersten spezifischen Eintrag der Meldungstabelle und überspringt allgemeine Klassen wie 22000/42000; das tun
- * wir auch (isql zeigt dasselbe). FirebirdClient nimmt den Eintrag des ersten Fehlercodes. Erwartet wird deshalb
- * unser Wert; dass .NET den Wert des ersten Codes meldet, prüft der Test zusätzlich.
+ * wir auch (isql zeigt dasselbe). FirebirdClient nimmt den Eintrag des ersten Fehlercodes (hier 22000 bzw.
+ * 42000). Für diese Fälle wird deshalb der fbclient-Wert erwartet; alle übrigen Felder kommen aus expected/.
  */
 const SQLSTATE_FBCLIENT: Record<string, string> = {
   'error-division-by-zero': '22012',
