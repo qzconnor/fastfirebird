@@ -1,20 +1,26 @@
 {
-  "date": "2026-12-11T16:18:05.213Z",
-  "commit": "0efcbaf",
+  "date": "2026-12-11T16:17:19.897Z",
+  "commit": "2800d8b",
   "dirty": false,
-  "host": "wsl2",
+  "host": "windows",
   "quick": false,
   "environment": {
-    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "os": "Windows_NT 10.0.26300",
     "cpu": "AMD Ryzen 9 7950X 16-Core Processor",
     "logicalCpus": 32,
-    "memoryGb": 23,
+    "memoryGb": 47,
     "node": "v24.22.1",
     "dotnetSdk": "10.0.401",
     "server": "firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen)",
     "dotnetPacketSize": 32767
   },
-  "tcpConnectMedianMs": 0.2671085000000062,
+  "tcpConnectMedianMs": 0.5769999999999982,
+  "serverConfig": [
+    "DefaultDbCachePages = 65536",
+    "WireCryptPlugin = ChaCha64, ChaCha, Arc4",
+    "WireCrypt = Enabled",
+    "WireCompression = false"
+  ],
   "scenarios": [
     {
       "id": "B1",
@@ -36,22 +42,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 98430976,
+          "peakRssBytes": 78094336,
           "stats": {
-            "medianMs": 641.270926,
-            "p95Ms": 674.1117292,
-            "minMs": 610.331505,
-            "maxMs": 680.431447,
+            "medianMs": 844.961,
+            "p95Ms": 887.2949,
+            "minMs": 793.9409,
+            "maxMs": 897.5952,
             "timesMs": [
-              641.270926,
-              680.431447,
-              628.715663,
-              648.832858,
-              610.331505
+              897.5952,
+              844.961,
+              793.9409,
+              846.0937,
+              813.7236
             ],
             "warmupMs": [
-              712.657068,
-              642.578751
+              903.3478,
+              823.5486
             ]
           },
           "wireAsExpected": true
@@ -72,22 +78,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 111128576,
+          "peakRssBytes": 95498240,
           "stats": {
-            "medianMs": 546.9775550000004,
-            "p95Ms": 564.6803758,
-            "minMs": 541.7637569999997,
-            "maxMs": 566.906166,
+            "medianMs": 737.2181,
+            "p95Ms": 802.2335199999997,
+            "minMs": 724.8006,
+            "maxMs": 803.5141999999996,
             "timesMs": [
-              546.578933,
-              566.906166,
-              555.7772150000001,
-              541.7637569999997,
-              546.9775550000004
+              729.6882,
+              737.2181,
+              724.8006,
+              797.1107999999999,
+              803.5141999999996
             ],
             "warmupMs": [
-              571.399293,
-              543.6390430000001
+              750.2664,
+              743.6075999999999
             ]
           },
           "wireAsExpected": true,
@@ -109,23 +115,23 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 103067648,
+          "peakRssBytes": 102481920,
           "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
           "stats": {
-            "medianMs": 910.9836190000001,
-            "p95Ms": 929.8600957999995,
-            "minMs": 881.859837,
-            "maxMs": 932.8499889999994,
+            "medianMs": 1063.4375,
+            "p95Ms": 1072.5357199999999,
+            "minMs": 1046.6337000000003,
+            "maxMs": 1074.3874999999998,
             "timesMs": [
-              910.9836190000001,
-              917.9005230000002,
-              932.8499889999994,
-              887.7106809999996,
-              881.859837
+              1065.1286,
+              1046.6337000000003,
+              1057.3737,
+              1063.4375,
+              1074.3874999999998
             ],
             "warmupMs": [
-              941.375627,
-              885.3965029999999
+              1195.2499,
+              1053.7291999999998
             ]
           },
           "wireAsExpected": false,
@@ -136,7 +142,37 @@
           "driver": "node-firebird-driver-native",
           "driverVersion": "3.7.1",
           "mode": "connect",
-          "unsupported": "natives Addon node-firebird-native-api nicht gebaut (C++-Compiler fehlt auf dem Host)"
+          "checksum": {
+            "rows": 100,
+            "cols": []
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 86351872,
+          "stats": {
+            "medianMs": 1067.4314000000004,
+            "p95Ms": 1146.3886400000004,
+            "minMs": 1023.3189000000002,
+            "maxMs": 1161.3582000000006,
+            "timesMs": [
+              1023.3189000000002,
+              1040.3688999999995,
+              1067.4314000000004,
+              1086.5103999999992,
+              1161.3582000000006
+            ],
+            "warmupMs": [
+              1027.7594000000001,
+              1032.8439
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
         }
       ]
     }

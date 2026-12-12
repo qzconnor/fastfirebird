@@ -43,5 +43,5 @@
   <rect x="300" y="570" width="104.3" height="34" fill="#ece81a"><title>Verbinden + trennen (100×, ohne Pool): 1,1×</title></rect>
   <text x="416.3" y="592" font-size="15" fill="#ffffff">1,1×</text>
   <line x1="300" y1="122" x2="300" y2="620" stroke="#ffffff" stroke-width="2"/>
-  <text x="500" y="670" text-anchor="middle" font-size="12" fill="#8f8f8f">WSL2 · AMD Ryzen 9 7950X · Node 24.22.1 · Firebird 5.0.4 · .NET FirebirdClient 10.3.4 · Median aus 5 Läufen · Commit 47b0856</text>
+  <text x="500" y="670" text-anchor="middle" font-size="12" fill="#8f8f8f">WSL2 · AMD Ryzen 9 7950X · Node 24.22.1 · Firebird 5.0.4 · .NET FirebirdClient 10.3.4 · Median aus 5 Läufen · Commit 925f237</text>
 </svg>

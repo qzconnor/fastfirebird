@@ -2,8 +2,8 @@
 # Richtet die WSL2-Arbeitskopie für die Benchmarks ein (HANDOVER.md, "Client-Hosts").
 # Ohne root: Node und .NET landen im Home-Verzeichnis, die Arbeitskopie unter ~/fastfirebird.
 #
-# Aufruf aus WSL:     bash /mnt/f/Projekte/Flowtech/fastfirebird/bench/setup/wsl.sh
-# Aufruf aus Windows: wsl.exe -d Ubuntu -- bash /mnt/f/Projekte/Flowtech/fastfirebird/bench/setup/wsl.sh
+# Aufruf aus WSL:     bash /mnt/<laufwerk>/<pfad>/fastfirebird/bench/setup/wsl.sh
+# Aufruf aus Windows: npm run bench:setup-wsl
 #
 # Versionen wie auf dem Windows-Host (HANDOVER.md, "Festlegungen").
 set -euo pipefail

@@ -1,26 +1,20 @@
 {
-  "date": "2026-12-12T14:35:12.786Z",
-  "commit": "47b0856",
+  "date": "2026-12-12T15:14:47.774Z",
+  "commit": "925f237",
   "dirty": false,
-  "host": "windows",
+  "host": "wsl2",
   "quick": false,
   "environment": {
-    "os": "Windows_NT 10.0.26300",
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
     "cpu": "AMD Ryzen 9 7950X 16-Core Processor",
     "logicalCpus": 32,
-    "memoryGb": 47,
+    "memoryGb": 23,
     "node": "v24.22.1",
     "dotnetSdk": "10.0.401",
     "server": "firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen)",
     "dotnetPacketSize": 32767
   },
-  "tcpConnectMedianMs": 0.5696499999999105,
-  "serverConfig": [
-    "DefaultDbCachePages = 65536",
-    "WireCryptPlugin = ChaCha64, ChaCha, Arc4",
-    "WireCrypt = Enabled",
-    "WireCompression = false"
-  ],
+  "tcpConnectMedianMs": 0.23999150000000213,
   "scenarios": [
     {
       "id": "B1",
@@ -42,28 +36,28 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 78135296,
+          "peakRssBytes": 98783232,
           "stats": {
-            "medianMs": 974.3199,
-            "p95Ms": 1044.66318,
-            "minMs": 932.7627,
-            "maxMs": 1048.9961,
+            "medianMs": 689.120027,
+            "p95Ms": 725.7696811999999,
+            "minMs": 655.684594,
+            "maxMs": 732.133611,
             "timesMs": [
-              957.0245,
-              932.7627,
-              1048.9961,
-              1027.3315,
-              974.3199
+              700.313962,
+              732.133611,
+              671.659373,
+              655.684594,
+              689.120027
             ],
             "warmupMs": [
-              1156.3091,
-              993.5456
+              786.419626,
+              692.126378
             ]
           },
           "wireAsExpected": true,
           "regression": {
-            "previousMedianMs": 834.3519,
-            "changePct": 16.77565545185431
+            "previousMedianMs": 604.943244,
+            "changePct": 13.914823222655915
           }
         },
         {
@@ -82,29 +76,29 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 85995520,
+          "peakRssBytes": 112959488,
           "stats": {
-            "medianMs": 979.8978000000002,
-            "p95Ms": 1050.4221000000007,
-            "minMs": 956.2255999999998,
-            "maxMs": 1050.7126000000007,
+            "medianMs": 614.275764,
+            "p95Ms": 636.2502041999999,
+            "minMs": 609.5708809999996,
+            "maxMs": 639.595705,
             "timesMs": [
-              1049.2601,
-              979.8978000000002,
-              956.2255999999998,
-              1050.7126000000007,
-              963.1833999999999
+              639.595705,
+              614.275764,
+              622.8682009999998,
+              610.1122650000002,
+              609.5708809999996
             ],
             "warmupMs": [
-              849.6634,
-              806.3397
+              672.82995,
+              623.276301
             ]
           },
           "wireAsExpected": true,
           "checksumMatchesDotnet": true,
           "regression": {
-            "previousMedianMs": 707.0078000000003,
-            "changePct": 38.597876855106804
+            "previousMedianMs": 558.630275,
+            "changePct": 9.961058591033222
           }
         },
         {
@@ -123,30 +117,30 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 90603520,
+          "peakRssBytes": 106147840,
           "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
           "stats": {
-            "medianMs": 1273.1962000000003,
-            "p95Ms": 1361.7231199999992,
-            "minMs": 1240.8662000000004,
-            "maxMs": 1366.449099999999,
+            "medianMs": 979.5665530000001,
+            "p95Ms": 996.4907046000001,
+            "minMs": 957.7996229999999,
+            "maxMs": 997.9730370000002,
             "timesMs": [
-              1265.0415000000003,
-              1273.1962000000003,
-              1240.8662000000004,
-              1342.8192000000008,
-              1366.449099999999
+              990.5613749999998,
+              979.5665530000001,
+              997.9730370000002,
+              970.729977,
+              957.7996229999999
             ],
             "warmupMs": [
-              1373.9862999999998,
-              1236.6161000000002
+              985.010464,
+              969.065666
             ]
           },
           "wireAsExpected": false,
           "checksumMatchesDotnet": true,
           "regression": {
-            "previousMedianMs": 1038.1952999999994,
-            "changePct": 22.635519540495032
+            "previousMedianMs": 894.3413430000003,
+            "changePct": 9.529382787350338
           }
         },
         {
@@ -165,29 +159,29 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 75169792,
+          "peakRssBytes": 94089216,
           "stats": {
-            "medianMs": 1160.2894999999999,
-            "p95Ms": 1181.8395,
-            "minMs": 1145.5829999999996,
-            "maxMs": 1185.6138,
+            "medianMs": 598.073038,
+            "p95Ms": 629.4835886000003,
+            "minMs": 592.0005589999996,
+            "maxMs": 631.6048060000003,
             "timesMs": [
-              1185.6138,
-              1166.7423,
-              1160.2894999999999,
-              1145.5829999999996,
-              1156.7266
+              620.9987190000002,
+              598.073038,
+              593.1230700000001,
+              592.0005589999996,
+              631.6048060000003
             ],
             "warmupMs": [
-              1204.4247,
-              1149.8249999999998
+              592.793642,
+              589.675735
             ]
           },
           "wireAsExpected": true,
           "checksumMatchesDotnet": true,
           "regression": {
-            "previousMedianMs": 1011.9239000000007,
-            "changePct": 14.661734938763594
+            "previousMedianMs": 546.605806,
+            "changePct": 9.415785825004575
           }
         }
       ]
@@ -214,29 +208,25 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 72232960,
+          "peakRssBytes": 94556160,
           "stats": {
-            "medianMs": 14886.4374,
-            "p95Ms": 15476.0367,
-            "minMs": 14568.7086,
-            "maxMs": 15544.052,
+            "medianMs": 6374.705728,
+            "p95Ms": 6458.8559838,
+            "minMs": 6333.641522,
+            "maxMs": 6461.219763,
             "timesMs": [
-              15544.052,
-              14886.4374,
-              14568.7086,
-              14669.8981,
-              15203.9755
+              6374.705728,
+              6345.787807,
+              6449.400867,
+              6333.641522,
+              6461.219763
             ],
             "warmupMs": [
-              15322.4373,
-              15096.5173
+              6304.481097,
+              6337.451987
             ]
           },
-          "wireAsExpected": true,
-          "regression": {
-            "previousMedianMs": 13970.2615,
-            "changePct": 6.55804402802338
-          }
+          "wireAsExpected": true
         },
         {
           "client": "node",
@@ -256,22 +246,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 85225472,
+          "peakRssBytes": 110567424,
           "stats": {
-            "medianMs": 3874.186700000002,
-            "p95Ms": 3897.3763599999984,
-            "minMs": 3818.1232,
-            "maxMs": 3902.2654999999977,
+            "medianMs": 2561.2862640000003,
+            "p95Ms": 2617.6908817999993,
+            "minMs": 2534.1395330000014,
+            "maxMs": 2621.3097659999994,
             "timesMs": [
-              3877.819800000001,
-              3837.1689000000006,
-              3818.1232,
-              3874.186700000002,
-              3902.2654999999977
+              2538.147357,
+              2621.3097659999994,
+              2534.1395330000014,
+              2561.2862640000003,
+              2603.2153449999987
             ],
             "warmupMs": [
-              3920.1696999999995,
-              3821.659600000001
+              2621.9437350000003,
+              2501.8885640000003
             ]
           },
           "wireAsExpected": true,
@@ -295,23 +285,23 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 83042304,
+          "peakRssBytes": 99852288,
           "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
           "stats": {
-            "medianMs": 7618.573100000001,
-            "p95Ms": 7811.196299999996,
-            "minMs": 7489.174600000002,
-            "maxMs": 7845.605299999996,
+            "medianMs": 5056.0249559999975,
+            "p95Ms": 5093.8629518,
+            "minMs": 4959.201518,
+            "maxMs": 5094.590656,
             "timesMs": [
-              7673.560299999999,
-              7618.573100000001,
-              7489.174600000002,
-              7597.8763000000035,
-              7845.605299999996
+              4959.201518,
+              5055.994337999999,
+              5090.9521349999995,
+              5056.0249559999975,
+              5094.590656
             ],
             "warmupMs": [
-              7538.7456,
-              7517.181800000001
+              5130.8191910000005,
+              4914.057917
             ]
           },
           "wireAsExpected": false,
@@ -335,30 +325,26 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 81252352,
+          "peakRssBytes": 100909056,
           "stats": {
-            "medianMs": 4902.2948,
-            "p95Ms": 4941.072539999999,
-            "minMs": 4801.895500000002,
-            "maxMs": 4945.765299999999,
+            "medianMs": 5466.857823000002,
+            "p95Ms": 5583.349093,
+            "minMs": 5344.573409000004,
+            "maxMs": 5597.600971,
             "timesMs": [
-              4922.3015,
-              4853.883599999999,
-              4801.895500000002,
-              4902.2948,
-              4945.765299999999
+              5597.600971,
+              5526.341581000001,
+              5466.857823000002,
+              5384.705458,
+              5344.573409000004
             ],
             "warmupMs": [
-              4920.7018,
-              4969.8673
+              5435.677113,
+              5432.157789
             ]
           },
           "wireAsExpected": true,
-          "checksumMatchesDotnet": true,
-          "regression": {
-            "previousMedianMs": 4617.7826000000005,
-            "changePct": 6.1612298508812335
-          }
+          "checksumMatchesDotnet": true
         }
       ]
     },
@@ -393,464 +379,464 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 77574144,
+          "peakRssBytes": 99377152,
           "stats": {
-            "medianMs": 4920.4882,
-            "p95Ms": 6311.71984,
-            "minMs": 4778.734,
-            "maxMs": 6541.7904,
+            "medianMs": 2873.093817,
+            "p95Ms": 2970.535756,
+            "minMs": 2839.580008,
+            "maxMs": 2990.04071,
             "timesMs": [
-              4778.734,
-              4833.078,
-              4920.4882,
-              5391.4376,
-              6541.7904
+              2990.04071,
+              2892.51594,
+              2850.541133,
+              2839.580008,
+              2873.093817
             ],
             "warmupMs": [
-              6141.9806,
-              4782.6965
+              5649.556292,
+              2953.52007
+            ]
+          },
+          "wireAsExpected": true
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 114012160,
+          "stats": {
+            "medianMs": 1760.9615999999996,
+            "p95Ms": 1786.9679062,
+            "minMs": 1757.194966,
+            "maxMs": 1791.429424,
+            "timesMs": [
+              1758.605717,
+              1757.194966,
+              1760.9615999999996,
+              1769.121835,
+              1791.429424
+            ],
+            "warmupMs": [
+              1765.1468960000002,
+              1761.5507679999998
             ]
           },
           "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 735141888,
+          "stats": {
+            "medianMs": 1897.0087640000002,
+            "p95Ms": 1918.5025780000003,
+            "minMs": 1850.8499059999995,
+            "maxMs": 1922.2986330000003,
+            "timesMs": [
+              1903.318358,
+              1897.0087640000002,
+              1922.2986330000003,
+              1850.8499059999995,
+              1866.3574010000011
+            ],
+            "warmupMs": [
+              1986.846654,
+              1917.0764009999998
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "fastfirebird",
+          "driverVersion": "0.0.0",
+          "mode": "objects",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 709558272,
+          "stats": {
+            "medianMs": 1941.6885729999995,
+            "p95Ms": 1957.1439197999996,
+            "minMs": 1924.5287719999997,
+            "maxMs": 1958.9889359999997,
+            "timesMs": [
+              1924.5287719999997,
+              1939.370277,
+              1941.6885729999995,
+              1958.9889359999997,
+              1949.7638549999992
+            ],
+            "warmupMs": [
+              2017.267474,
+              1936.5936589999997
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 118730752,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 3047.2148320000015,
+            "p95Ms": 3105.2527824,
+            "minMs": 2986.9280400000007,
+            "maxMs": 3117.720703,
+            "timesMs": [
+              3117.720703,
+              3055.3810999999987,
+              2986.9280400000007,
+              3034.952763000001,
+              3047.2148320000015
+            ],
+            "warmupMs": [
+              3106.719117,
+              3090.1273710000005
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 722706432,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 3256.5998280000003,
+            "p95Ms": 3278.732908,
+            "minMs": 3135.975478999997,
+            "maxMs": 3283.204536,
+            "timesMs": [
+              3283.204536,
+              3260.846395999999,
+              3256.5998280000003,
+              3249.1290469999985,
+              3135.975478999997
+            ],
+            "warmupMs": [
+              3456.3159379999997,
+              3246.109947
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "objects",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 724770816,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 3424.0772209999996,
+            "p95Ms": 3450.7406149999997,
+            "minMs": 3386.4693579999994,
+            "maxMs": 3452.2461409999996,
+            "timesMs": [
+              3386.4693579999994,
+              3414.9841969999998,
+              3444.718511000001,
+              3452.2461409999996,
+              3424.0772209999996
+            ],
+            "warmupMs": [
+              3602.1723700000002,
+              3396.0333400000004
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "cursor",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 707555328,
+          "stats": {
+            "medianMs": 63423.11978500002,
+            "p95Ms": 67356.1620304,
+            "minMs": 62950.282209,
+            "maxMs": 68285.04102,
+            "timesMs": [
+              63423.11978500002,
+              63277.62216100001,
+              62950.282209,
+              63640.646071999974,
+              68285.04102
+            ],
+            "warmupMs": [
+              62880.609095,
+              63960.284192
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 730279936,
+          "stats": {
+            "medianMs": 65988.065337,
+            "p95Ms": 67354.28716020002,
+            "minMs": 65686.28695799998,
+            "maxMs": 67440.32330500003,
+            "timesMs": [
+              67010.142581,
+              65688.487283,
+              67440.32330500003,
+              65686.28695799998,
+              65988.065337
+            ],
+            "warmupMs": [
+              67676.07629,
+              65781.190807
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird-driver-native",
+          "driverVersion": "3.7.1",
+          "mode": "objects",
+          "checksum": {
+            "rows": 1000000,
+            "cols": [
+              "fe2f1585",
+              "9bbb8c64",
+              "42dd722f",
+              "9942b696",
+              "509a50c2",
+              "f0907768",
+              "57955b2b",
+              "c7b40572",
+              "be255e90",
+              "9a37db21"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "FALSE",
+            "plugin": null,
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 923181056,
+          "stats": {
+            "medianMs": 66327.615109,
+            "p95Ms": 66579.85050300001,
+            "minMs": 62614.900845,
+            "maxMs": 66622.46697200002,
+            "timesMs": [
+              62614.900845,
+              65533.27429500001,
+              66327.615109,
+              66409.38462699996,
+              66622.46697200002
+            ],
+            "warmupMs": [
+              63996.119195,
+              65624.04407
+            ]
+          },
+          "wireAsExpected": true,
+          "checksumMatchesDotnet": true,
           "regression": {
-            "previousMedianMs": 4626.7734,
-            "changePct": 6.348156147002992
+            "previousMedianMs": 61994.21188900003,
+            "changePct": 6.9900125962709
           }
-        },
-        {
-          "client": "node",
-          "driver": "fastfirebird",
-          "driverVersion": "0.0.0",
-          "mode": "cursor",
-          "checksum": {
-            "rows": 1000000,
-            "cols": [
-              "fe2f1585",
-              "9bbb8c64",
-              "42dd722f",
-              "9942b696",
-              "509a50c2",
-              "f0907768",
-              "57955b2b",
-              "c7b40572",
-              "be255e90",
-              "9a37db21"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "FALSE",
-            "plugin": null,
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 89444352,
-          "stats": {
-            "medianMs": 1837.9869000000008,
-            "p95Ms": 1854.9383799999998,
-            "minMs": 1805.8212000000003,
-            "maxMs": 1858.3029999999999,
-            "timesMs": [
-              1841.4798999999998,
-              1837.9869000000008,
-              1805.8212000000003,
-              1858.3029999999999,
-              1814.3112
-            ],
-            "warmupMs": [
-              1877.2479999999998,
-              1857.6791999999996
-            ]
-          },
-          "wireAsExpected": true,
-          "checksumMatchesDotnet": true
-        },
-        {
-          "client": "node",
-          "driver": "fastfirebird",
-          "driverVersion": "0.0.0",
-          "mode": "arrays",
-          "checksum": {
-            "rows": 1000000,
-            "cols": [
-              "fe2f1585",
-              "9bbb8c64",
-              "42dd722f",
-              "9942b696",
-              "509a50c2",
-              "f0907768",
-              "57955b2b",
-              "c7b40572",
-              "be255e90",
-              "9a37db21"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "FALSE",
-            "plugin": null,
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 715395072,
-          "stats": {
-            "medianMs": 1898.4898999999996,
-            "p95Ms": 1911.7380600000001,
-            "minMs": 1879.1831999999995,
-            "maxMs": 1913.0397000000003,
-            "timesMs": [
-              1906.5315,
-              1898.4898999999996,
-              1913.0397000000003,
-              1895.1846000000005,
-              1879.1831999999995
-            ],
-            "warmupMs": [
-              1947.5955999999999,
-              1927.1286999999998
-            ]
-          },
-          "wireAsExpected": true,
-          "checksumMatchesDotnet": true
-        },
-        {
-          "client": "node",
-          "driver": "fastfirebird",
-          "driverVersion": "0.0.0",
-          "mode": "objects",
-          "checksum": {
-            "rows": 1000000,
-            "cols": [
-              "fe2f1585",
-              "9bbb8c64",
-              "42dd722f",
-              "9942b696",
-              "509a50c2",
-              "f0907768",
-              "57955b2b",
-              "c7b40572",
-              "be255e90",
-              "9a37db21"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "FALSE",
-            "plugin": null,
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 687775744,
-          "stats": {
-            "medianMs": 1967.8348999999998,
-            "p95Ms": 2074.07336,
-            "minMs": 1947.8687,
-            "maxMs": 2079.7446,
-            "timesMs": [
-              1947.8687,
-              1967.8348999999998,
-              1960.4951,
-              2079.7446,
-              2051.3884
-            ],
-            "warmupMs": [
-              2027.4393,
-              1978.6473000000005
-            ]
-          },
-          "wireAsExpected": true,
-          "checksumMatchesDotnet": true
-        },
-        {
-          "client": "node",
-          "driver": "node-firebird",
-          "driverVersion": "2.25.0",
-          "mode": "cursor",
-          "checksum": {
-            "rows": 1000000,
-            "cols": [
-              "fe2f1585",
-              "9bbb8c64",
-              "42dd722f",
-              "9942b696",
-              "509a50c2",
-              "f0907768",
-              "57955b2b",
-              "c7b40572",
-              "be255e90",
-              "9a37db21"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "TRUE",
-            "plugin": "ChaCha64",
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 94339072,
-          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
-          "stats": {
-            "medianMs": 3867.8412000000008,
-            "p95Ms": 3892.6583199999995,
-            "minMs": 3769.622299999999,
-            "maxMs": 3897.584999999999,
-            "timesMs": [
-              3897.584999999999,
-              3769.622299999999,
-              3867.8412000000008,
-              3872.9516000000003,
-              3809.0386
-            ],
-            "warmupMs": [
-              4131.3252999999995,
-              3936.0316000000003
-            ]
-          },
-          "wireAsExpected": false,
-          "checksumMatchesDotnet": true
-        },
-        {
-          "client": "node",
-          "driver": "node-firebird",
-          "driverVersion": "2.25.0",
-          "mode": "arrays",
-          "checksum": {
-            "rows": 1000000,
-            "cols": [
-              "fe2f1585",
-              "9bbb8c64",
-              "42dd722f",
-              "9942b696",
-              "509a50c2",
-              "f0907768",
-              "57955b2b",
-              "c7b40572",
-              "be255e90",
-              "9a37db21"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "TRUE",
-            "plugin": "ChaCha64",
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 701411328,
-          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
-          "stats": {
-            "medianMs": 4012.1409999999996,
-            "p95Ms": 4050.1922999999983,
-            "minMs": 4006.941499999999,
-            "maxMs": 4051.061999999998,
-            "timesMs": [
-              4006.941499999999,
-              4046.7135,
-              4051.061999999998,
-              4012.1409999999996,
-              4009.299600000002
-            ],
-            "warmupMs": [
-              4202.3553999999995,
-              4025.607799999999
-            ]
-          },
-          "wireAsExpected": false,
-          "checksumMatchesDotnet": true
-        },
-        {
-          "client": "node",
-          "driver": "node-firebird",
-          "driverVersion": "2.25.0",
-          "mode": "objects",
-          "checksum": {
-            "rows": 1000000,
-            "cols": [
-              "fe2f1585",
-              "9bbb8c64",
-              "42dd722f",
-              "9942b696",
-              "509a50c2",
-              "f0907768",
-              "57955b2b",
-              "c7b40572",
-              "be255e90",
-              "9a37db21"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "TRUE",
-            "plugin": "ChaCha64",
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 698073088,
-          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
-          "stats": {
-            "medianMs": 4273.543600000001,
-            "p95Ms": 4310.87024,
-            "minMs": 4212.9124999999985,
-            "maxMs": 4317.7772,
-            "timesMs": [
-              4273.543600000001,
-              4283.242399999999,
-              4212.9124999999985,
-              4317.7772,
-              4266.643100000001
-            ],
-            "warmupMs": [
-              4420.1105,
-              4238.3732
-            ]
-          },
-          "wireAsExpected": false,
-          "checksumMatchesDotnet": true
-        },
-        {
-          "client": "node",
-          "driver": "node-firebird-driver-native",
-          "driverVersion": "3.7.1",
-          "mode": "cursor",
-          "checksum": {
-            "rows": 1000000,
-            "cols": [
-              "fe2f1585",
-              "9bbb8c64",
-              "42dd722f",
-              "9942b696",
-              "509a50c2",
-              "f0907768",
-              "57955b2b",
-              "c7b40572",
-              "be255e90",
-              "9a37db21"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "FALSE",
-            "plugin": null,
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 698007552,
-          "stats": {
-            "medianMs": 14051.189599999998,
-            "p95Ms": 14311.718039999994,
-            "minMs": 13534.505899999996,
-            "maxMs": 14354.001699999993,
-            "timesMs": [
-              14142.5834,
-              13783.5256,
-              13534.505899999996,
-              14051.189599999998,
-              14354.001699999993
-            ],
-            "warmupMs": [
-              14916.1492,
-              14903.003600000002
-            ]
-          },
-          "wireAsExpected": true,
-          "checksumMatchesDotnet": true
-        },
-        {
-          "client": "node",
-          "driver": "node-firebird-driver-native",
-          "driverVersion": "3.7.1",
-          "mode": "arrays",
-          "checksum": {
-            "rows": 1000000,
-            "cols": [
-              "fe2f1585",
-              "9bbb8c64",
-              "42dd722f",
-              "9942b696",
-              "509a50c2",
-              "f0907768",
-              "57955b2b",
-              "c7b40572",
-              "be255e90",
-              "9a37db21"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "FALSE",
-            "plugin": null,
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 716394496,
-          "stats": {
-            "medianMs": 13502.722500000003,
-            "p95Ms": 13887.358959999989,
-            "minMs": 13421.977499999997,
-            "maxMs": 13982.642499999987,
-            "timesMs": [
-              13421.977499999997,
-              13506.224799999996,
-              13466.566099999996,
-              13502.722500000003,
-              13982.642499999987
-            ],
-            "warmupMs": [
-              13912.368400000001,
-              13526.8906
-            ]
-          },
-          "wireAsExpected": true,
-          "checksumMatchesDotnet": true
-        },
-        {
-          "client": "node",
-          "driver": "node-firebird-driver-native",
-          "driverVersion": "3.7.1",
-          "mode": "objects",
-          "checksum": {
-            "rows": 1000000,
-            "cols": [
-              "fe2f1585",
-              "9bbb8c64",
-              "42dd722f",
-              "9942b696",
-              "509a50c2",
-              "f0907768",
-              "57955b2b",
-              "c7b40572",
-              "be255e90",
-              "9a37db21"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "FALSE",
-            "plugin": null,
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 923836416,
-          "stats": {
-            "medianMs": 14568.783799999997,
-            "p95Ms": 14637.006260000004,
-            "minMs": 14428.889899999995,
-            "maxMs": 14653.918300000005,
-            "timesMs": [
-              14467.867999999999,
-              14428.889899999995,
-              14568.783799999997,
-              14653.918300000005,
-              14569.358099999998
-            ],
-            "warmupMs": [
-              14896.247800000001,
-              14737.6436
-            ]
-          },
-          "wireAsExpected": true,
-          "checksumMatchesDotnet": true
         }
       ]
     },
@@ -925,28 +911,28 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 77688832,
+          "peakRssBytes": 99827712,
           "stats": {
-            "medianMs": 1751.0055,
-            "p95Ms": 1796.55136,
-            "minMs": 1714.4706,
-            "maxMs": 1799.0111,
+            "medianMs": 1010.210347,
+            "p95Ms": 1107.7956032000002,
+            "minMs": 969.079249,
+            "maxMs": 1121.217311,
             "timesMs": [
-              1751.0055,
-              1786.7124,
-              1799.0111,
-              1744.6016,
-              1714.4706
+              1121.217311,
+              1010.210347,
+              973.534713,
+              1054.108772,
+              969.079249
             ],
             "warmupMs": [
-              3078.2221,
-              1770.1883
+              2049.371262,
+              1001.589354
             ]
           },
           "wireAsExpected": true,
           "regression": {
-            "previousMedianMs": 1385.9066,
-            "changePct": 26.34368722971663
+            "previousMedianMs": 933.348326,
+            "changePct": 8.2350842508502
           }
         },
         {
@@ -1016,22 +1002,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 90427392,
+          "peakRssBytes": 113221632,
           "stats": {
-            "medianMs": 614.2596999999996,
-            "p95Ms": 635.8455599999999,
-            "minMs": 610.2874000000002,
-            "maxMs": 638.3076999999998,
+            "medianMs": 604.4525170000002,
+            "p95Ms": 616.1894195999998,
+            "minMs": 596.1478149999998,
+            "maxMs": 617.5834229999998,
             "timesMs": [
-              625.9970000000001,
-              614.1947,
-              610.2874000000002,
-              614.2596999999996,
-              638.3076999999998
+              610.6134059999999,
+              617.5834229999998,
+              604.4525170000002,
+              598.924606,
+              596.1478149999998
             ],
             "warmupMs": [
-              693.0796,
-              638.0716
+              639.760395,
+              609.110117
             ]
           },
           "wireAsExpected": true,
@@ -1104,22 +1090,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 415145984,
+          "peakRssBytes": 451821568,
           "stats": {
-            "medianMs": 653.1336999999994,
-            "p95Ms": 696.3046599999998,
-            "minMs": 638.8281000000002,
-            "maxMs": 700.6963999999998,
+            "medianMs": 679.3970369999997,
+            "p95Ms": 693.9451894000001,
+            "minMs": 669.603591,
+            "maxMs": 695.1004190000001,
             "timesMs": [
-              700.6963999999998,
-              638.8281000000002,
-              678.7376999999997,
-              652.8670999999995,
-              653.1336999999994
+              695.1004190000001,
+              679.3970369999997,
+              689.324271,
+              673.5999890000003,
+              669.603591
             ],
             "warmupMs": [
-              704.5124000000001,
-              784.8202000000001
+              833.83439,
+              788.100509
             ]
           },
           "wireAsExpected": true,
@@ -1192,120 +1178,120 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 97902592,
+          "peakRssBytes": 121614336,
           "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
           "stats": {
-            "medianMs": 951.6013000000003,
-            "p95Ms": 1259.6681999999998,
-            "minMs": 930.4277000000002,
-            "maxMs": 1263.5223999999998,
+            "medianMs": 838.3150050000004,
+            "p95Ms": 866.2815138,
+            "minMs": 797.7669549999991,
+            "maxMs": 871.648694,
             "timesMs": [
-              933.9296999999997,
-              1244.2514,
-              951.6013000000003,
-              1263.5223999999998,
-              930.4277000000002
+              844.812793,
+              871.648694,
+              838.3150050000004,
+              797.7669549999991,
+              821.5783679999995
             ],
             "warmupMs": [
-              989.6746999999999,
-              959.3981999999999
-            ]
-          },
-          "wireAsExpected": false,
-          "checksumMatchesDotnet": true
-        },
-        {
-          "client": "node",
-          "driver": "node-firebird",
-          "driverVersion": "2.25.0",
-          "mode": "arrays",
-          "checksum": {
-            "rows": 100000,
-            "cols": [
-              "6fbe40e5",
-              "9c3730d6",
-              "83e21cbf",
-              "0d91b503",
-              "5998cd86",
-              "8b0f1bd7",
-              "dd7a8065",
-              "6f48c9c6",
-              "9ad4ef3d",
-              "df2825fe",
-              "c8bc60d8",
-              "c11ae456",
-              "b28faacc",
-              "2e911107",
-              "20d31fde",
-              "c8c6b03a",
-              "e9a9e626",
-              "1ea1e9f6",
-              "842270f7",
-              "17698ae4",
-              "16e3e52b",
-              "cd1834e1",
-              "9871aece",
-              "fa6fb5d4",
-              "9cbc6ec3",
-              "b58c442b",
-              "e5c37e7d",
-              "0615b787",
-              "f5af517d",
-              "1e6491a7",
-              "a365d187",
-              "94166a5b",
-              "df3a021b",
-              "4d0a0b87",
-              "a9866ccf",
-              "3891e5fd",
-              "4f60a886",
-              "b1147361",
-              "cb4e0ee9",
-              "78a2482b",
-              "936441a3",
-              "cceed856",
-              "6d7ed8ab",
-              "951d18b9",
-              "b4f2b6b2",
-              "080a664a",
-              "77308208",
-              "c7266275",
-              "5cfa0435",
-              "0ec6f424"
-            ]
-          },
-          "checksumConsistent": true,
-          "wire": {
-            "encrypted": "TRUE",
-            "plugin": "ChaCha64",
-            "compressed": "FALSE",
-            "engine": "5.0.4"
-          },
-          "peakRssBytes": 426733568,
-          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
-          "stats": {
-            "medianMs": 1286.6225000000004,
-            "p95Ms": 1845.13544,
-            "minMs": 968.0905999999995,
-            "maxMs": 1911.797,
-            "timesMs": [
-              1911.797,
-              968.0905999999995,
-              974.7502999999997,
-              1578.4892,
-              1286.6225000000004
-            ],
-            "warmupMs": [
-              1345.2058000000002,
-              1004.2170000000001
+              849.848607,
+              863.870122
             ]
           },
           "wireAsExpected": false,
           "checksumMatchesDotnet": true,
           "regression": {
-            "previousMedianMs": 1217.9718000000003,
-            "changePct": 5.636476969335424
+            "previousMedianMs": 756.2668920000001,
+            "changePct": 10.849094925075775
           }
+        },
+        {
+          "client": "node",
+          "driver": "node-firebird",
+          "driverVersion": "2.25.0",
+          "mode": "arrays",
+          "checksum": {
+            "rows": 100000,
+            "cols": [
+              "6fbe40e5",
+              "9c3730d6",
+              "83e21cbf",
+              "0d91b503",
+              "5998cd86",
+              "8b0f1bd7",
+              "dd7a8065",
+              "6f48c9c6",
+              "9ad4ef3d",
+              "df2825fe",
+              "c8bc60d8",
+              "c11ae456",
+              "b28faacc",
+              "2e911107",
+              "20d31fde",
+              "c8c6b03a",
+              "e9a9e626",
+              "1ea1e9f6",
+              "842270f7",
+              "17698ae4",
+              "16e3e52b",
+              "cd1834e1",
+              "9871aece",
+              "fa6fb5d4",
+              "9cbc6ec3",
+              "b58c442b",
+              "e5c37e7d",
+              "0615b787",
+              "f5af517d",
+              "1e6491a7",
+              "a365d187",
+              "94166a5b",
+              "df3a021b",
+              "4d0a0b87",
+              "a9866ccf",
+              "3891e5fd",
+              "4f60a886",
+              "b1147361",
+              "cb4e0ee9",
+              "78a2482b",
+              "936441a3",
+              "cceed856",
+              "6d7ed8ab",
+              "951d18b9",
+              "b4f2b6b2",
+              "080a664a",
+              "77308208",
+              "c7266275",
+              "5cfa0435",
+              "0ec6f424"
+            ]
+          },
+          "checksumConsistent": true,
+          "wire": {
+            "encrypted": "TRUE",
+            "plugin": "ChaCha64",
+            "compressed": "FALSE",
+            "engine": "5.0.4"
+          },
+          "peakRssBytes": 448270336,
+          "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
+          "stats": {
+            "medianMs": 872.5777230000003,
+            "p95Ms": 913.5569175999999,
+            "minMs": 867.1355349999999,
+            "maxMs": 917.1519619999999,
+            "timesMs": [
+              899.1767400000001,
+              867.1355349999999,
+              868.2316519999999,
+              872.5777230000003,
+              917.1519619999999
+            ],
+            "warmupMs": [
+              1011.479414,
+              889.007523
+            ]
+          },
+          "wireAsExpected": false,
+          "checksumMatchesDotnet": true
         },
         {
           "client": "node",
@@ -1374,22 +1360,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 417775616,
+          "peakRssBytes": 433786880,
           "stats": {
-            "medianMs": 3529.1798,
-            "p95Ms": 3815.9139199999995,
-            "minMs": 2589.1555999999982,
-            "maxMs": 3817.5396999999994,
+            "medianMs": 5867.671910999998,
+            "p95Ms": 5946.6134516,
+            "minMs": 5810.505062,
+            "maxMs": 5954.240942,
             "timesMs": [
-              3529.1798,
-              3809.4107999999997,
-              2885.2451,
-              3817.5396999999994,
-              2589.1555999999982
+              5954.240942,
+              5810.505062,
+              5832.549857000002,
+              5867.671910999998,
+              5916.103490000001
             ],
             "warmupMs": [
-              2636.827,
-              1984.8030000000003
+              6023.3153139999995,
+              5968.082557
             ]
           },
           "wireAsExpected": true,
@@ -1462,26 +1448,30 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 420696064,
+          "peakRssBytes": 432353280,
           "stats": {
-            "medianMs": 2880.9321,
-            "p95Ms": 3433.31598,
-            "minMs": 1977.4507999999987,
-            "maxMs": 3497.2991999999995,
+            "medianMs": 5981.711395999999,
+            "p95Ms": 6033.359004400001,
+            "minMs": 5852.798095,
+            "maxMs": 6038.012804000002,
             "timesMs": [
-              2289.0321999999996,
-              2880.9321,
-              3497.2991999999995,
-              3177.383100000001,
-              1977.4507999999987
+              5852.798095,
+              6014.743805999999,
+              5981.711395999999,
+              6038.012804000002,
+              5874.2246899999955
             ],
             "warmupMs": [
-              2329.2003999999997,
-              3824.597
+              5964.71508,
+              5847.140583
             ]
           },
           "wireAsExpected": true,
-          "checksumMatchesDotnet": true
+          "checksumMatchesDotnet": true,
+          "regression": {
+            "previousMedianMs": 5680.990185999999,
+            "changePct": 5.293464698127526
+          }
         }
       ]
     },
@@ -1507,22 +1497,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 205406208,
+          "peakRssBytes": 244359168,
           "stats": {
-            "medianMs": 2086.2452,
-            "p95Ms": 2109.9262200000003,
-            "minMs": 2045.0035,
-            "maxMs": 2112.3886,
+            "medianMs": 9367.60599,
+            "p95Ms": 9396.5821032,
+            "minMs": 9346.951418,
+            "maxMs": 9398.642478,
             "timesMs": [
-              2086.2452,
-              2112.3886,
-              2045.0035,
-              2065.0988,
-              2100.0767
+              9398.642478,
+              9388.340604,
+              9367.60599,
+              9346.951418,
+              9351.840656
             ],
             "warmupMs": [
-              2367.9912,
-              2106.0652
+              7178.847428,
+              9367.850434
             ]
           },
           "wireAsExpected": true
@@ -1545,22 +1535,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 281546752,
+          "peakRssBytes": 291090432,
           "stats": {
-            "medianMs": 1529.9565000000002,
-            "p95Ms": 1545.0238799999995,
-            "minMs": 1519.2145,
-            "maxMs": 1548.7061999999996,
+            "medianMs": 1541.9557499999996,
+            "p95Ms": 1551.9206786000009,
+            "minMs": 1529.1798079999999,
+            "maxMs": 1554.303933000001,
             "timesMs": [
-              1530.2945999999993,
-              1548.7061999999996,
-              1519.2145,
-              1529.9565000000002,
-              1527.3284000000003
+              1541.9557499999996,
+              1540.1845859999994,
+              1529.1798079999999,
+              1542.3876610000007,
+              1554.303933000001
             ],
             "warmupMs": [
-              1587.8988,
-              1570.9026
+              1629.359059,
+              1530.7097990000002
             ]
           },
           "wireAsExpected": true,
@@ -1584,23 +1574,23 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 259014656,
+          "peakRssBytes": 300789760,
           "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
           "stats": {
-            "medianMs": 1281.2549,
-            "p95Ms": 1340.6031800000005,
-            "minMs": 1155.9057999999995,
-            "maxMs": 1354.2571000000007,
+            "medianMs": 1058.3539369999999,
+            "p95Ms": 1075.2669638,
+            "minMs": 1049.3270380000004,
+            "maxMs": 1078.8448829999998,
             "timesMs": [
-              1278.8280000000004,
-              1285.9875000000002,
-              1155.9057999999995,
-              1354.2571000000007,
-              1281.2549
+              1057.330797,
+              1058.3539369999999,
+              1049.3270380000004,
+              1078.8448829999998,
+              1060.9552870000007
             ],
             "warmupMs": [
-              1249.7118,
-              1158.3222999999998
+              1096.794237,
+              1066.941404
             ]
           },
           "wireAsExpected": false,
@@ -1637,29 +1627,25 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 490688512,
+          "peakRssBytes": 513253376,
           "stats": {
-            "medianMs": 3833.4729,
-            "p95Ms": 3928.81868,
-            "minMs": 3742.5288,
-            "maxMs": 3948.4925,
+            "medianMs": 2411.354545,
+            "p95Ms": 2447.8398294000003,
+            "minMs": 2354.839739,
+            "maxMs": 2452.846237,
             "timesMs": [
-              3742.5288,
-              3948.4925,
-              3833.4729,
-              3850.1234,
-              3763.6115
+              2354.839739,
+              2411.354545,
+              2379.795599,
+              2427.814199,
+              2452.846237
             ],
             "warmupMs": [
-              3715.3866,
-              3878.521
+              2748.825787,
+              2400.313833
             ]
           },
-          "wireAsExpected": true,
-          "regression": {
-            "previousMedianMs": 3468.0296,
-            "changePct": 10.537490798809813
-          }
+          "wireAsExpected": true
         },
         {
           "client": "node",
@@ -1679,22 +1665,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 220581888,
+          "peakRssBytes": 244178944,
           "stats": {
-            "medianMs": 1646.130299999999,
-            "p95Ms": 1656.2145200000002,
-            "minMs": 1630.1512000000002,
-            "maxMs": 1657.0145000000002,
+            "medianMs": 1594.2725719999999,
+            "p95Ms": 1603.2763340000006,
+            "minMs": 1569.5147370000004,
+            "maxMs": 1604.7183430000005,
             "timesMs": [
-              1639.3317000000006,
-              1657.0145000000002,
-              1630.1512000000002,
-              1646.130299999999,
-              1653.0146000000004
+              1572.7927199999995,
+              1569.5147370000004,
+              1594.2725719999999,
+              1597.5082980000007,
+              1604.7183430000005
             ],
             "warmupMs": [
-              1692.3653000000002,
-              1641.3424999999997
+              1603.0323039999998,
+              1609.1381399999996
             ]
           },
           "wireAsExpected": true,
@@ -1718,23 +1704,23 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 213094400,
+          "peakRssBytes": 260509696,
           "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
           "stats": {
-            "medianMs": 72082.08970000001,
-            "p95Ms": 72143.91421999998,
-            "minMs": 72034.5767,
-            "maxMs": 72150.85369999998,
+            "medianMs": 2132.743582,
+            "p95Ms": 2142.1955612,
+            "minMs": 2098.942977999999,
+            "maxMs": 2143.848855,
             "timesMs": [
-              72071.77590000001,
-              72034.5767,
-              72116.15629999997,
-              72150.85369999998,
-              72082.08970000001
+              2132.743582,
+              2106.905022,
+              2143.848855,
+              2098.942977999999,
+              2135.582386
             ],
             "warmupMs": [
-              72024.8629,
-              72092.1318
+              2106.665799,
+              2140.001185
             ]
           },
           "wireAsExpected": false,
@@ -1758,22 +1744,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 180387840,
+          "peakRssBytes": 199282688,
           "stats": {
-            "medianMs": 72111.33530000004,
-            "p95Ms": 72120.81616000002,
-            "minMs": 72036.0828,
-            "maxMs": 72122.94800000003,
+            "medianMs": 1965.0031550000003,
+            "p95Ms": 1971.5888400000001,
+            "minMs": 1956.038579,
+            "maxMs": 1973.0713020000003,
             "timesMs": [
-              72036.0828,
-              72039.56640000001,
-              72112.28879999998,
-              72122.94800000003,
-              72111.33530000004
+              1963.8041519999997,
+              1965.6589919999997,
+              1965.0031550000003,
+              1956.038579,
+              1973.0713020000003
             ],
             "warmupMs": [
-              72019.1447,
-              72094.09099999999
+              2001.1086109999999,
+              1954.7331809999996
             ]
           },
           "wireAsExpected": true,
@@ -1803,29 +1789,25 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 486842368,
+          "peakRssBytes": 509046784,
           "stats": {
-            "medianMs": 2426.3735,
-            "p95Ms": 2572.78934,
-            "minMs": 2362.4133,
-            "maxMs": 2572.9498,
+            "medianMs": 1131.0533,
+            "p95Ms": 1149.4195042000001,
+            "minMs": 1104.022757,
+            "maxMs": 1151.615725,
             "timesMs": [
-              2362.4133,
-              2426.3735,
-              2572.9498,
-              2425.0992,
-              2572.1475
+              1151.615725,
+              1140.634621,
+              1131.0533,
+              1111.610211,
+              1104.022757
             ],
             "warmupMs": [
-              2783.9252,
-              2476.6253
+              1162.729064,
+              1138.278075
             ]
           },
-          "wireAsExpected": true,
-          "regression": {
-            "previousMedianMs": 2306.6048,
-            "changePct": 5.192423947093161
-          }
+          "wireAsExpected": true
         },
         {
           "client": "node",
@@ -1845,22 +1827,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 230817792,
+          "peakRssBytes": 256585728,
           "stats": {
-            "medianMs": 245.52209999999968,
-            "p95Ms": 271.69033999999994,
-            "minMs": 232.83289999999988,
-            "maxMs": 273.87649999999985,
+            "medianMs": 178.18550499999992,
+            "p95Ms": 190.04150960000007,
+            "minMs": 172.52916100000039,
+            "maxMs": 192.80487700000003,
             "timesMs": [
-              245.52209999999968,
-              262.9457000000002,
-              232.83289999999988,
-              273.87649999999985,
-              237.23680000000013
+              178.18550499999992,
+              192.80487700000003,
+              175.01842099999976,
+              172.52916100000039,
+              178.98804000000018
             ],
             "warmupMs": [
-              291.5372000000002,
-              291.25469999999996
+              244.72472800000014,
+              180.82310000000007
             ]
           },
           "wireAsExpected": true,
@@ -1884,23 +1866,23 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 240988160,
+          "peakRssBytes": 258572288,
           "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
           "stats": {
-            "medianMs": 943.4112000000023,
-            "p95Ms": 966.1315400000021,
-            "minMs": 942.7891999999993,
-            "maxMs": 967.2592000000004,
+            "medianMs": 682.1527550000001,
+            "p95Ms": 688.5027041999998,
+            "minMs": 679.5580580000005,
+            "maxMs": 688.8468599999997,
             "timesMs": [
-              943.4112000000023,
-              942.7891999999993,
-              961.620900000009,
-              967.2592000000004,
-              943.255799999999
+              680.6370700000007,
+              679.5580580000005,
+              688.8468599999997,
+              682.1527550000001,
+              687.1260810000003
             ],
             "warmupMs": [
-              1079.426800000001,
-              1005.2081999999937
+              756.3186349999996,
+              688.4354350000003
             ]
           },
           "wireAsExpected": false,
@@ -1924,22 +1906,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 181071872,
+          "peakRssBytes": 200069120,
           "stats": {
-            "medianMs": 804.7292000000016,
-            "p95Ms": 813.4980000000069,
-            "minMs": 796.090200000006,
-            "maxMs": 813.6289000000106,
+            "medianMs": 601.9808929999999,
+            "p95Ms": 631.1787216000002,
+            "minMs": 593.0060869999998,
+            "maxMs": 636.3715310000002,
             "timesMs": [
-              812.9743999999919,
-              804.7292000000016,
-              801.0639999999985,
-              813.6289000000106,
-              796.090200000006
+              636.3715310000002,
+              599.2126390000003,
+              601.9808929999999,
+              610.4074840000003,
+              593.0060869999998
             ],
             "warmupMs": [
-              840.2349000000104,
-              804.0508000000118
+              617.7731569999996,
+              607.8729019999996
             ]
           },
           "wireAsExpected": true,
@@ -1969,22 +1951,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 90042368,
+          "peakRssBytes": 99676160,
           "stats": {
-            "medianMs": 463.7146,
-            "p95Ms": 479.80636,
-            "minMs": 457.686,
-            "maxMs": 481.2657,
+            "medianMs": 311.189591,
+            "p95Ms": 314.2892708,
+            "minMs": 310.413476,
+            "maxMs": 314.645362,
             "timesMs": [
-              481.2657,
-              473.969,
-              463.7146,
-              458.9452,
-              457.686
+              310.888751,
+              311.189591,
+              312.864906,
+              310.413476,
+              314.645362
             ],
             "warmupMs": [
-              531.9303,
-              473.1581
+              361.534843,
+              307.094612
             ]
           },
           "wireAsExpected": true
@@ -2007,22 +1989,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 107278336,
+          "peakRssBytes": 130580480,
           "stats": {
-            "medianMs": 204.11059999999998,
-            "p95Ms": 211.92411999999996,
-            "minMs": 199.58830000000012,
-            "maxMs": 212.41589999999997,
+            "medianMs": 169.955424,
+            "p95Ms": 170.6242978,
+            "minMs": 165.82232,
+            "maxMs": 170.742755,
             "timesMs": [
-              212.41589999999997,
-              204.11059999999998,
-              199.58830000000012,
-              203.29369999999994,
-              209.95699999999988
+              170.15046900000004,
+              165.82232,
+              166.90129999999988,
+              170.742755,
+              169.955424
             ],
             "warmupMs": [
-              239.78730000000002,
-              206.17340000000002
+              205.98260199999999,
+              167.96719000000002
             ]
           },
           "wireAsExpected": true,
@@ -2046,23 +2028,23 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 101793792,
+          "peakRssBytes": 125018112,
           "note": "verschlüsselt (ChaCha64): node-firebird scheitert bei WireCrypt=Disabled",
           "stats": {
-            "medianMs": 261.1575,
-            "p95Ms": 269.61501999999996,
-            "minMs": 258.3252,
-            "maxMs": 271.2011,
+            "medianMs": 203.18267100000003,
+            "p95Ms": 207.91932279999995,
+            "minMs": 199.06873299999995,
+            "maxMs": 207.93442499999992,
             "timesMs": [
-              261.1575,
-              263.2706999999999,
-              271.2011,
-              258.3252,
-              260.7846000000002
+              207.85891400000003,
+              199.06873299999995,
+              203.18267100000003,
+              207.93442499999992,
+              202.9007959999999
             ],
             "warmupMs": [
-              321.44730000000004,
-              267.76559999999995
+              266.385831,
+              211.18325900000002
             ]
           },
           "wireAsExpected": false,
@@ -2086,23 +2068,23 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 107048960,
+          "peakRssBytes": 123187200,
           "note": "Pool im Adapter (Treiber hat keinen)",
           "stats": {
-            "medianMs": 8287.9362,
-            "p95Ms": 8652.693800000001,
-            "minMs": 8072.1630000000005,
-            "maxMs": 8728.356800000001,
+            "medianMs": 422.2066060000001,
+            "p95Ms": 428.05119239999976,
+            "minMs": 412.0072110000001,
+            "maxMs": 428.47952299999974,
             "timesMs": [
-              8287.9362,
-              8133.779299999998,
-              8350.041800000003,
-              8072.1630000000005,
-              8728.356800000001
+              422.2066060000001,
+              418.7438749999999,
+              428.47952299999974,
+              426.33786999999984,
+              412.0072110000001
             ],
             "warmupMs": [
-              8184.565,
-              7537.114100000001
+              460.1599719999999,
+              432.17216800000006
             ]
           },
           "wireAsExpected": true,
@@ -2141,22 +2123,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 77307904,
+          "peakRssBytes": 99127296,
           "stats": {
-            "medianMs": 5033.9754,
-            "p95Ms": 5371.01618,
-            "minMs": 5008.6445,
-            "maxMs": 5416.4694,
+            "medianMs": 3321.771827,
+            "p95Ms": 3339.368903,
+            "minMs": 3259.233746,
+            "maxMs": 3342.063983,
             "timesMs": [
-              5033.9754,
-              5008.6445,
-              5416.4694,
-              5030.1242,
-              5189.2033
+              3291.583954,
+              3259.233746,
+              3342.063983,
+              3321.771827,
+              3328.588583
             ],
             "warmupMs": [
-              5311.4476,
-              4997.4935
+              3869.676066,
+              3223.237104
             ]
           },
           "wireAsExpected": true
@@ -2188,22 +2170,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 90779648,
+          "peakRssBytes": 112742400,
           "stats": {
-            "medianMs": 2134.1937,
-            "p95Ms": 2426.0925399999996,
-            "minMs": 2126.161899999999,
-            "maxMs": 2498.0878999999995,
+            "medianMs": 2147.6556280000004,
+            "p95Ms": 2157.56441,
+            "minMs": 2132.5250029999997,
+            "maxMs": 2157.778896,
             "timesMs": [
-              2498.0878999999995,
-              2129.9649999999992,
-              2126.161899999999,
-              2134.1937,
-              2138.1111
+              2132.5250029999997,
+              2136.6481779999995,
+              2147.6556280000004,
+              2157.778896,
+              2156.7064659999996
             ],
             "warmupMs": [
-              2608.7662,
-              2326.1111999999994
+              2146.4536310000003,
+              2135.729266
             ]
           },
           "wireAsExpected": true,
@@ -2236,22 +2218,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 93601792,
+          "peakRssBytes": 116338688,
           "stats": {
-            "medianMs": 4034.4315000000006,
-            "p95Ms": 4050.4185599999996,
-            "minMs": 4001.5626999999986,
-            "maxMs": 4052.4617,
+            "medianMs": 3321.553809000001,
+            "p95Ms": 3399.180950200001,
+            "minMs": 3314.897074999999,
+            "maxMs": 3410.5076340000014,
             "timesMs": [
-              4024.8372999999992,
-              4034.4315000000006,
-              4001.5626999999986,
-              4052.4617,
-              4042.245999999999
+              3321.117856,
+              3314.897074999999,
+              3321.553809000001,
+              3353.874215,
+              3410.5076340000014
             ],
             "warmupMs": [
-              4146.485,
-              4082.633599999999
+              3418.838821,
+              3404.7121340000003
             ]
           },
           "wireAsExpected": true,
@@ -2284,26 +2266,30 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 698032128,
+          "peakRssBytes": 710029312,
           "stats": {
-            "medianMs": 14130.614400000006,
-            "p95Ms": 14283.130580000001,
-            "minMs": 13886.939100000003,
-            "maxMs": 14290.2684,
+            "medianMs": 65524.55375399999,
+            "p95Ms": 68866.3417076,
+            "minMs": 64158.552018999995,
+            "maxMs": 69075.89444900001,
             "timesMs": [
-              14073.8773,
-              13886.939100000003,
-              14130.614400000006,
-              14254.579299999998,
-              14290.2684
+              68028.13074199998,
+              64176.389660000015,
+              64158.552018999995,
+              69075.89444900001,
+              65524.55375399999
             ],
             "warmupMs": [
-              14796.004099999998,
-              14010.8434
+              64329.158998,
+              66985.041356
             ]
           },
           "wireAsExpected": true,
-          "checksumMatchesDotnet": true
+          "checksumMatchesDotnet": true,
+          "regression": {
+            "previousMedianMs": 62291.899982999996,
+            "changePct": 5.189525077710289
+          }
         }
       ]
     },
@@ -2338,22 +2324,22 @@
             "compressed": "FALSE",
             "engine": "5.0.4"
           },
-          "peakRssBytes": 91480064,
+          "peakRssBytes": 129548288,
           "stats": {
-            "medianMs": 2069.8659000000007,
-            "p95Ms": 2471.7492800000005,
-            "minMs": 2021.6620000000003,
-            "maxMs": 2506.1576000000005,
+            "medianMs": 2063.603602000001,
+            "p95Ms": 2082.2504083999997,
+            "minMs": 2044.3701870000004,
+            "maxMs": 2083.0667489999996,
             "timesMs": [
-              2506.1576000000005,
-              2334.116,
-              2069.8659000000007,
-              2021.6620000000003,
-              2022.1718
+              2044.3701870000004,
+              2063.603602000001,
+              2083.0667489999996,
+              2078.985046,
+              2057.245155999999
             ],
             "warmupMs": [
-              2348.6071,
-              2326.2014999999997
+              2085.669617,
+              2019.662081
             ]
           },
           "wireAsExpected": true,

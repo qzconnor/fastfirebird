@@ -8,9 +8,9 @@ Der Teil zwischen den AUTO-Markierungen wird vom Runner erzeugt. Zeiten sind Med
 
 ## Aktueller Stand
 
-### Windows: 12.12.2026 17:01, Commit `4c94785`
+### Windows: 12.12.2026 17:01, Commit `f9b98c0`
 
-Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 47 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,70 ms. Rohdaten: [`20261212-1701-4c94785-windows.json`](bench/results/20261212-1701-4c94785-windows.json)
+Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 47 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,70 ms. Rohdaten: [`20261212-1701-f9b98c0-windows.json`](bench/results/20261212-1701-f9b98c0-windows.json)
 
 | Szenario | Modus | .NET | fastfirebird | Verhältnis | Ziel | Ziel erreicht? |
 |---|---|---:|---:|---:|---:|:---:|
@@ -81,9 +81,9 @@ Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 4
 
 </details>
 
-### Linux (WSL2): 12.12.2026 16:14, Commit `47b0856`
+### Linux (WSL2): 12.12.2026 16:14, Commit `925f237`
 
-Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 23 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,24 ms. Rohdaten: [`20261212-1614-47b0856-wsl2.json`](bench/results/20261212-1614-47b0856-wsl2.json)
+Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 23 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,24 ms. Rohdaten: [`20261212-1614-925f237-wsl2.json`](bench/results/20261212-1614-925f237-wsl2.json)
 
 | Szenario | Modus | .NET | fastfirebird | Verhältnis | Ziel | Ziel erreicht? |
 |---|---|---:|---:|---:|---:|:---:|
@@ -158,24 +158,24 @@ Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 
 
 | Datum | Commit | Host | Datei |
 |---|---|---|---|
-| 12.12.2026 17:01 | `4c94785` | Windows | [20261212-1701-4c94785-windows.json](bench/results/20261212-1701-4c94785-windows.json) |
-| 12.12.2026 16:14 | `47b0856` | Linux (WSL2) | [20261212-1614-47b0856-wsl2.json](bench/results/20261212-1614-47b0856-wsl2.json) |
-| 12.12.2026 15:35 | `47b0856` | Windows | [20261212-1535-47b0856-windows.json](bench/results/20261212-1535-47b0856-windows.json) |
-| 12.12.2026 04:52 | `d8751de` | Linux (WSL2) | [20261212-0452-d8751de-wsl2.json](bench/results/20261212-0452-d8751de-wsl2.json) |
-| 12.12.2026 04:12 | `d8751de` | Windows | [20261212-0412-d8751de-windows.json](bench/results/20261212-0412-d8751de-windows.json) |
-| 12.12.2026 03:18 | `030c459` | Linux (WSL2) | [20261212-0318-030c459-wsl2.json](bench/results/20261212-0318-030c459-wsl2.json) |
-| 12.12.2026 02:38 | `030c459` | Windows | [20261212-0238-030c459-windows.json](bench/results/20261212-0238-030c459-windows.json) |
-| 12.12.2026 01:39 | `c1db0ce` | Linux (WSL2) | [20261212-0139-c1db0ce-wsl2.json](bench/results/20261212-0139-c1db0ce-wsl2.json) |
-| 12.12.2026 00:59 | `c1db0ce` | Windows | [20261212-0059-c1db0ce-windows.json](bench/results/20261212-0059-c1db0ce-windows.json) |
-| 12.12.2026 00:12 | `d6e1954` | Linux (WSL2) | [20261212-0012-d6e1954-wsl2.json](bench/results/20261212-0012-d6e1954-wsl2.json) |
-| 11.12.2026 23:35 | `c3cba01` | Linux (WSL2) | [20261211-2335-c3cba01-wsl2.json](bench/results/20261211-2335-c3cba01-wsl2.json) |
-| 11.12.2026 22:51 | `c3cba01` | Windows | [20261211-2251-c3cba01-windows.json](bench/results/20261211-2251-c3cba01-windows.json) |
-| 11.12.2026 21:29 | `6dcdde9` | Linux (WSL2) | [20261211-2129-6dcdde9-wsl2.json](bench/results/20261211-2129-6dcdde9-wsl2.json) |
-| 11.12.2026 21:12 | `6dcdde9` | Windows | [20261211-2112-6dcdde9-windows.json](bench/results/20261211-2112-6dcdde9-windows.json) |
-| 11.12.2026 17:18 | `0efcbaf` | Linux (WSL2) | [20261211-1718-0efcbaf-wsl2.json](bench/results/20261211-1718-0efcbaf-wsl2.json) |
-| 11.12.2026 17:17 | `0efcbaf` | Windows | [20261211-1717-0efcbaf-windows.json](bench/results/20261211-1717-0efcbaf-windows.json) |
-| 11.12.2026 16:33 | `7e5901e` | Linux (WSL2) | [20261211-1633-7e5901e-wsl2.json](bench/results/20261211-1633-7e5901e-wsl2.json) |
-| 11.12.2026 15:52 | `7e5901e` | Windows | [20261211-1552-7e5901e-windows.json](bench/results/20261211-1552-7e5901e-windows.json) |
+| 12.12.2026 17:01 | `f9b98c0` | Windows | [20261212-1701-f9b98c0-windows.json](bench/results/20261212-1701-f9b98c0-windows.json) |
+| 12.12.2026 16:14 | `925f237` | Linux (WSL2) | [20261212-1614-925f237-wsl2.json](bench/results/20261212-1614-925f237-wsl2.json) |
+| 12.12.2026 15:35 | `925f237` | Windows | [20261212-1535-925f237-windows.json](bench/results/20261212-1535-925f237-windows.json) |
+| 12.12.2026 04:52 | `83327a1` | Linux (WSL2) | [20261212-0452-83327a1-wsl2.json](bench/results/20261212-0452-83327a1-wsl2.json) |
+| 12.12.2026 04:12 | `83327a1` | Windows | [20261212-0412-83327a1-windows.json](bench/results/20261212-0412-83327a1-windows.json) |
+| 12.12.2026 03:18 | `ad58ff1` | Linux (WSL2) | [20261212-0318-ad58ff1-wsl2.json](bench/results/20261212-0318-ad58ff1-wsl2.json) |
+| 12.12.2026 02:38 | `ad58ff1` | Windows | [20261212-0238-ad58ff1-windows.json](bench/results/20261212-0238-ad58ff1-windows.json) |
+| 12.12.2026 01:39 | `a26209e` | Linux (WSL2) | [20261212-0139-a26209e-wsl2.json](bench/results/20261212-0139-a26209e-wsl2.json) |
+| 12.12.2026 00:59 | `a26209e` | Windows | [20261212-0059-a26209e-windows.json](bench/results/20261212-0059-a26209e-windows.json) |
+| 12.12.2026 00:12 | `33c0a3f` | Linux (WSL2) | [20261212-0012-33c0a3f-wsl2.json](bench/results/20261212-0012-33c0a3f-wsl2.json) |
+| 11.12.2026 23:35 | `a054515` | Linux (WSL2) | [20261211-2335-a054515-wsl2.json](bench/results/20261211-2335-a054515-wsl2.json) |
+| 11.12.2026 22:51 | `a054515` | Windows | [20261211-2251-a054515-windows.json](bench/results/20261211-2251-a054515-windows.json) |
+| 11.12.2026 21:29 | `b664094` | Linux (WSL2) | [20261211-2129-b664094-wsl2.json](bench/results/20261211-2129-b664094-wsl2.json) |
+| 11.12.2026 21:12 | `b664094` | Windows | [20261211-2112-b664094-windows.json](bench/results/20261211-2112-b664094-windows.json) |
+| 11.12.2026 17:18 | `2800d8b` | Linux (WSL2) | [20261211-1718-2800d8b-wsl2.json](bench/results/20261211-1718-2800d8b-wsl2.json) |
+| 11.12.2026 17:17 | `2800d8b` | Windows | [20261211-1717-2800d8b-windows.json](bench/results/20261211-1717-2800d8b-windows.json) |
+| 11.12.2026 16:33 | `a876e15` | Linux (WSL2) | [20261211-1633-a876e15-wsl2.json](bench/results/20261211-1633-a876e15-wsl2.json) |
+| 11.12.2026 15:52 | `a876e15` | Windows | [20261211-1552-a876e15-windows.json](bench/results/20261211-1552-a876e15-windows.json) |
 
 <!-- AUTO:END -->
 
@@ -188,7 +188,7 @@ _Analysen, Profile und Ursachen für verfehlte Ziele (bleibt beim Neuerzeugen er
 - **Blockgröße je `op_fetch` wie fbclient** (so viele Zeilen, wie in 1 MiB passen, höchstens 1.000, mindestens 10; vorher fest 400): Windows B3 cursor 1.838 statt 3.174 ms (×0,37 statt ×0,69), B8 2.134 statt 2.893 ms, B8c 2.070 statt 4.302 ms. WSL2 praktisch unverändert (B3 cursor 1.761 statt 1.792 ms): Dort ist die Latenz zum Server klein (TCP-Aufbau 0,24 ms), die Roundtrips waren nie der Engpass.
 - **Binden ohne Umweg über `bigint`** (und ohne `-0` als Array-Index): B5 Windows 1.530 statt 1.665 ms (×0,73), WSL2 1.542 statt 1.607 ms (×0,16). node-firebird bleibt bei B5 schneller (1.281 bzw. 1.058 ms); die Zeit liegt überwiegend beim Server.
 - **Spitzen-RSS im Cursor-Modus** wieder ~90 MB (Windows) bzw. ~115 MB (WSL2) statt 177 bzw. 144 MB, seit der Bench-Adapter node-firebird nicht mehr mitlädt (siehe M6).
-- **B1 unter Windows im Gesamtlauf ×1,01 (Ziel ≤ 1,00 knapp verfehlt), WSL2 ×0,89.** Erster Lauf nach einem Neustart des Rechners: B1 war für alle Treiber langsamer als im M6-Lauf (.NET +17 %, fastfirebird +39 %, node-firebird +23 %, native +15 %). Nachgemessen mit `bench/runner.ts --only B1`: der Stand von M6 (`e9ca757`) und von M7 im Wechsel, je drei Läufe, 808 bis 862 ms gegen 809 bis 842 ms, also kein Unterschied im Code. .NET und fastfirebird direkt nacheinander in drei Runden: 947/879, 947/858 und 960/879 ms (×0,93, ×0,91, ×0,92). Im Gesamtlauf misst .NET B1 als erstes Szenario, fastfirebird erst nach allen .NET-Szenarien (rund 5 Minuten später, nach den Schreibszenarien B5 und B6w); unter diesen Bedingungen schwankt B1 offenbar stärker als der Abstand zu .NET. **Kontrolllauf** mit demselben Code (Commit `4c94785`, 17:01, oben unter „Aktueller Stand“): B1 935 gegen 799 ms (×0,85), alle Kriterien auf Windows erfüllt; mit dem WSL2-Lauf von `47b0856` ist M7 auf beiden Hosts abgeschlossen.
+- **B1 unter Windows im Gesamtlauf ×1,01 (Ziel ≤ 1,00 knapp verfehlt), WSL2 ×0,89.** Erster Lauf nach einem Neustart des Rechners: B1 war für alle Treiber langsamer als im M6-Lauf (.NET +17 %, fastfirebird +39 %, node-firebird +23 %, native +15 %). Nachgemessen mit `bench/runner.ts --only B1`: der Stand von M6 (`a202a82`) und von M7 im Wechsel, je drei Läufe, 808 bis 862 ms gegen 809 bis 842 ms, also kein Unterschied im Code. .NET und fastfirebird direkt nacheinander in drei Runden: 947/879, 947/858 und 960/879 ms (×0,93, ×0,91, ×0,92). Im Gesamtlauf misst .NET B1 als erstes Szenario, fastfirebird erst nach allen .NET-Szenarien (rund 5 Minuten später, nach den Schreibszenarien B5 und B6w); unter diesen Bedingungen schwankt B1 offenbar stärker als der Abstand zu .NET. **Kontrolllauf** mit demselben Code (Commit `f9b98c0`, 17:01, oben unter „Aktueller Stand“): B1 935 gegen 799 ms (×0,85), alle Kriterien auf Windows erfüllt; mit dem WSL2-Lauf von `925f237` ist M7 auf beiden Hosts abgeschlossen.
 
 ### M6, 12.12.2026: Pool (B7)
 
@@ -202,8 +202,8 @@ _Analysen, Profile und Ursachen für verfehlte Ziele (bleibt beim Neuerzeugen er
 - **B5 (Batch-API, 100.000 Zeilen in Blöcken zu 10.000):** Windows 1.677 ms gegen 2.015 ms (×0,83), WSL2 1.674 gegen 9.370 ms (×0,18). Je Block gehen `op_batch_create` (nur beim ersten), `op_batch_msg` und `op_batch_exec` in einem Schreibvorgang; die Zeit liegt zu ~75 % beim Server. node-firebird (ebenfalls Batch-API) ist mit 1.357 bzw. 1.081 ms schneller; Client-CPU je Lauf bei uns 0,3 bis 0,55 s. Ein Versuch, Text im beschriebenen Format zu schicken (CHAR(10) UTF8 als 40 Byte, VARCHAR in voller Länge), machte den Server langsamer (1.690 statt 1.530 ms) und wurde verworfen. Der Schnellweg beim Binden folgt in M7.
 - **B6w (100 MiB schreiben):** Windows 1.612 gegen 3.458 ms (×0,47), WSL2 1.631 gegen 2.471 ms (×0,66). `op_batch_segments` mit 256 KiB je Paket und höchstens 2 MiB unbestätigt; Paketgröße und Fenster ändern wenig (Messreihe im Kopf von `src/wire/blob.ts`), der Server begrenzt.
 - **B6r (100 MiB lesen):** Windows 299 gegen 2.307 ms (×0,13), WSL2 186 gegen 1.136 ms (×0,16). Bis zu 8 `op_get_segment` unterwegs; ohne Vorausabruf 734 ms (Windows).
-- **B3 langsamer als im M4-Lauf** (Windows cursor +28 %, WSL2 alle Modi +10 bis 15 %), B4 und B8 unverändert. Ein A/B-Vergleich derselben Abfrage gegen den Stand von M4 (`c1db0ce`), M5 (`030c459`) und den Arbeitsstand, abwechselnd je 5 Durchläufe, ergab keinen Unterschied: alle 3,3 bis 3,8 s Wandzeit bei 0,7 bis 1,4 s Client-CPU, also eine Schwankung des Servers bzw. der Docker-VM (vermutlich der Seitencache nach den großen BLOB-Szenarien). Das Ziel bleibt deutlich erfüllt (Windows ×0,63, WSL2 ×0,68).
-- **Hinweis zum Windows-Lauf:** Er trägt Commit `030c459`, die Node-Seite lief aber schon mit den damals noch nicht committeten Änderungen von M6 (Pool, Liste offener Transaktionen); daher enthält er bereits B7 für fastfirebird (202 ms gegen 459 ms, ×0,44). Der WSL2-Lauf holt den Commit selbst und misst `030c459` genau. Der vollständige M6-Lauf misst B7 auf beiden Hosts.
+- **B3 langsamer als im M4-Lauf** (Windows cursor +28 %, WSL2 alle Modi +10 bis 15 %), B4 und B8 unverändert. Ein A/B-Vergleich derselben Abfrage gegen den Stand von M4 (`a26209e`), M5 (`ad58ff1`) und den Arbeitsstand, abwechselnd je 5 Durchläufe, ergab keinen Unterschied: alle 3,3 bis 3,8 s Wandzeit bei 0,7 bis 1,4 s Client-CPU, also eine Schwankung des Servers bzw. der Docker-VM (vermutlich der Seitencache nach den großen BLOB-Szenarien). Das Ziel bleibt deutlich erfüllt (Windows ×0,63, WSL2 ×0,68).
+- **Hinweis zum Windows-Lauf:** Er trägt Commit `ad58ff1`, die Node-Seite lief aber schon mit den damals noch nicht committeten Änderungen von M6 (Pool, Liste offener Transaktionen); daher enthält er bereits B7 für fastfirebird (202 ms gegen 459 ms, ×0,44). Der WSL2-Lauf holt den Commit selbst und misst `ad58ff1` genau. Der vollständige M6-Lauf misst B7 auf beiden Hosts.
 - **Abbruch:** `op_cancel` ohne Antwort, sofort als eigener Schreibvorgang; gemessen an FB 4 verpufft ein Abbruch zwischen zwei Fetches, deshalb beendet ein `AbortSignal` den Cursor zusätzlich im Client. Zeitgrenzen über `op_execute` (ab Protokoll 16). Kein Szenario.
 
 ### M4, 12.12.2026: Leitungsverschlüsselung und Kompression (B8)
@@ -216,7 +216,7 @@ _Analysen, Profile und Ursachen für verfehlte Ziele (bleibt beim Neuerzeugen er
 
 ### M3, 11.12.2026: Codegen, Vorausabruf, Cursor- und Spaltenmodus (B2–B4)
 
-**Ergebnis:** Alle Ziele für B2 bis B4 sind auf beiden Hosts erreicht, ebenso B1. Die Prüfsummen stimmen überall mit .NET überein. Gemessen wurde die komplette Suite (B1–B8, .NET und Node) auf beiden Hosts mit Commit `c3cba01`. Verhältnis zu .NET (Median, kleiner ist besser):
+**Ergebnis:** Alle Ziele für B2 bis B4 sind auf beiden Hosts erreicht, ebenso B1. Die Prüfsummen stimmen überall mit .NET überein. Gemessen wurde die komplette Suite (B1–B8, .NET und Node) auf beiden Hosts mit Commit `a054515`. Verhältnis zu .NET (Median, kleiner ist besser):
 
 | Szenario | Modus | Windows | WSL2 | Ziel |
 |---|---|---:|---:|---:|
@@ -236,7 +236,7 @@ _Analysen, Profile und Ursachen für verfehlte Ziele (bleibt beim Neuerzeugen er
 - **Blockgröße:** Standard 400 Zeilen. In B3 sind 800 bis 3.200 Zeilen je Block unter Windows 5 bis 10 % schneller (weniger `op_fetch`-Schreibvorgänge, je ~34 µs), B4 bleibt gleich. Eine Blockgröße nach gemessener Zeilengröße ist ein Kandidat für M7.
 - **Statement-Cache:** vorhanden, aber standardmäßig aus (Existenzsperren, siehe HANDOVER.md) und in B2–B4 ohne Wirkung; B2 benutzt ohnehin eine vorbereitete Anweisung. Er ist für B7 (M6) gedacht.
 - **Schwankung zwischen den Läufen:** Unter WSL2 waren in diesem Lauf alle Clients einschließlich .NET 12 bis 17 % langsamer als im M2-Lauf (z. B. .NET B3 3.191 → 3.583 ms). Die ⚠-Hinweise in der Tabelle kommen daher, die Verhältnisse bleiben vergleichbar. Unter Windows liegt der Spitzen-RSS aller Node-Clients um ~50 MB höher als im M2-Lauf, auch bei Treibern, die sich nicht geändert haben (node-firebird B1: 98 → 148 MB). Die Ursache ist nicht untersucht.
-- **node-firebird-driver-native unter WSL2:** Das native Addon braucht `build-essential`, `libfbclient.so` aus dem Firebird-5-Paket zusätzlich `libtommath.so.1` vom System (`sudo apt install libtommath1`; der Adapter und `bench/setup/wsl.sh` melden, wenn sie fehlt). Mit beidem wurde die komplette Suite unter WSL2 mit Commit `d6e1954` wiederholt (Treiber und Szenarien unverändert gegenüber `c3cba01`; Werte von fastfirebird und .NET im Rahmen des Rauschens, B4 cursor diesmal ×0,46). Der Treiber läuft dort, ist aber beim Lesen vieler Zeilen sehr langsam: B3 cursor 64,9 s (×17,9 zu .NET; unter Windows 19,9 s, ×3,5), B4 cursor 6,1 s (×4,7), B8 65,0 s. B1, B2 und die BLOB-Szenarien liegen im üblichen Bereich. Ursache nicht untersucht (der Treiber ist nur Vergleichswert).
+- **node-firebird-driver-native unter WSL2:** Das native Addon braucht `build-essential`, `libfbclient.so` aus dem Firebird-5-Paket zusätzlich `libtommath.so.1` vom System (`sudo apt install libtommath1`; der Adapter und `bench/setup/wsl.sh` melden, wenn sie fehlt). Mit beidem wurde die komplette Suite unter WSL2 mit Commit `33c0a3f` wiederholt (Treiber und Szenarien unverändert gegenüber `a054515`; Werte von fastfirebird und .NET im Rahmen des Rauschens, B4 cursor diesmal ×0,46). Der Treiber läuft dort, ist aber beim Lesen vieler Zeilen sehr langsam: B3 cursor 64,9 s (×17,9 zu .NET; unter Windows 19,9 s, ×3,5), B4 cursor 6,1 s (×4,7), B8 65,0 s. B1, B2 und die BLOB-Szenarien liegen im üblichen Bereich. Ursache nicht untersucht (der Treiber ist nur Vergleichswert).
 
 ### M2, 11.12.2026: SQL (B2–B4), Stand vor jeder Optimierung
 
