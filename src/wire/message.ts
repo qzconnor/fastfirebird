@@ -585,6 +585,30 @@ function integerField(v: bigint, scale: number, int128: boolean): BoundParameter
   return asText(scaledToString(v, scale));
 }
 
+/** Gemeinsame Feldbeschreibungen für Ganzzahlen je Typ und Skala (werden nie verändert). */
+const integerFields = new Map<number, MessageField>();
+function sharedIntegerField(type: number, scale: number): MessageField {
+  const key = type * 256 + scale + 128;
+  let f = integerFields.get(key);
+  if (!f) {
+    f = { type, scale, length: type === SqlType.long ? 4 : 8, charset: 0, subType: 0 };
+    integerFields.set(key, f);
+  }
+  return f;
+}
+
+/** Sichere Ganzzahl (Number.isSafeInteger) als LONG oder INT64 mit Skala, ohne Umweg über bigint. */
+function safeIntegerField(v: number, scale: number): BoundParameter {
+  return { field: sharedIntegerField(v >= INT32_MIN && v <= INT32_MAX ? SqlType.long : SqlType.int64, scale), value: v };
+}
+
+/**
+ * Bis hierhin trifft Math.round(v · 10^k) sicher die skalierte Ganzzahl m (siehe decimalToScaled): v weicht um
+ * höchstens ulp(v)/2 ≤ |v|·2^-53 von m/10^k ab, mal 10^k also um ≤ |m|·2^-53 ≤ 1/8, dazu die Rundung des Produkts
+ * (≤ ulp(2^50)/2 = 1/8); zusammen sicher unter 1/2.
+ */
+const FAST_SCALED_LIMIT = 2 ** 50;
+
 const dateField = (type: number, value: unknown): BoundParameter => ({
   field: { type, scale: 0, length: 0, charset: 0, subType: 0 },
   value,
@@ -594,7 +618,15 @@ const dateField = (type: number, value: unknown): BoundParameter => ({
  * Zahl als skalierte Ganzzahl, wenn ihre kürzeste Dezimalform (String(v), so ginge sie sonst als Text an den Server)
  * höchstens -scale Nachkommastellen hat; sonst undefined.
  */
-function decimalToScaled(v: number, scale: number): bigint | undefined {
+function decimalToScaled(v: number, scale: number): bigint | number | undefined {
+  // Schnellweg ohne Text: m = round(v · 10^k) mit m / 10^k === v heißt, v ist die nächste Gleitkommazahl zu
+  // m / 10^k; dann hat auch String(v) (kürzeste Form, die wieder v ergibt) höchstens k Nachkommastellen. Umgekehrt
+  // trifft round(v · 10^k) bei |m| < 2^50 sicher m. Exponentenform (z. B. 1e-7) geht hier ebenfalls genau.
+  const k = -scale;
+  if (k < POW10.length) {
+    const m = Math.round(v * POW10[k]);
+    if (Math.abs(m) < FAST_SCALED_LIMIT) return m / POW10[k] === v ? m : undefined;
+  }
   const str = String(v);
   if (str.includes('e')) return undefined;
   const dot = str.indexOf('.');
@@ -636,13 +668,19 @@ function bindOne(c: ColumnDescriptor, v: unknown, int128: boolean, position: num
       const textual = t === SqlType.text || t === SqlType.varying || t === SqlType.dec16 || t === SqlType.dec34;
       if (Number.isSafeInteger(v)) {
         // Ganzzahl in einen Ganzzahltyp mit Skala: genau skalieren
-        if (isExactType(t)) return integerField(BigInt(v) * 10n ** BigInt(-c.scale), c.scale, int128);
+        if (isExactType(t)) {
+          const k = 0 - c.scale; // nicht -c.scale: -0 als Index wäre ein langsamer Zugriff
+          const scaled = k < POW10.length ? v * POW10[k] : Number.NaN;
+          if (Number.isSafeInteger(scaled)) return safeIntegerField(scaled, c.scale);
+          return integerField(BigInt(v) * 10n ** BigInt(-c.scale), c.scale, int128);
+        }
         if (textual) return asText(String(v));
-        return integerField(BigInt(v), 0, int128);
+        return safeIntegerField(v, 0);
       }
       // Dezimalbruch, dessen kürzeste Dezimalform in die Skala passt (z. B. 12.5 → NUMERIC(18,4)): genau skaliert
       if (isExactType(t) && c.scale < 0 && Number.isFinite(v)) {
         const scaled = decimalToScaled(v, c.scale);
+        if (typeof scaled === 'number') return safeIntegerField(scaled, c.scale);
         if (scaled !== undefined) return integerField(scaled, c.scale, int128);
       }
       // sonst als Text, damit der Server genau rundet (z. B. 1.005 → NUMERIC(9,2))
@@ -710,7 +748,7 @@ function writeValue(w: XdrWriter, f: MessageField, v: unknown): void {
       w.int32(v as number);
       return;
     case SqlType.int64:
-      w.int64(BigInt(v as bigint | number));
+      w.int64(v as bigint | number);
       return;
     case SqlType.int128: {
       const b = Buffer.allocUnsafe(16);

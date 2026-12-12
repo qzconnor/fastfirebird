@@ -17,6 +17,23 @@ describe('XdrWriter', () => {
     expect(hex(w.finish())).toBe('0102030405060708' + 'fffffffffffffffe');
   });
 
+  it('schreibt sichere Ganzzahlen als number wie als bigint', () => {
+    for (const v of [
+      0,
+      1,
+      -1,
+      2 ** 32,
+      -(2 ** 32),
+      2 ** 32 - 1,
+      123456789012,
+      -987654321098,
+      Number.MAX_SAFE_INTEGER,
+      Number.MIN_SAFE_INTEGER,
+    ]) {
+      expect(hex(new XdrWriter().int64(v).finish())).toBe(hex(new XdrWriter().int64(BigInt(v)).finish()));
+    }
+  });
+
   it('füllt Byte-Ketten mit Nullbytes auf 4 Byte auf', () => {
     const w = new XdrWriter();
     w.opaque(Buffer.from([0xaa]))

@@ -136,6 +136,40 @@ describe('Nachrichten', () => {
     expect(bindParameters([col(SqlType.int64)], [big], false)[0].field.type).toBe(SqlType.varying);
   });
 
+  it('skaliert Dezimalbrüche genau dann, wenn ihre kürzeste Dezimalform in die Skala passt', () => {
+    // Bezug: Regel über String(v); der Treiber rechnet sie ohne Text (Schnellweg) und muss dasselbe liefern
+    const reference = (v: number, k: number): bigint | undefined => {
+      const str = String(v);
+      const dot = str.indexOf('.');
+      const fraction = dot < 0 ? 0 : str.length - dot - 1;
+      if (fraction > k) return undefined;
+      return BigInt(dot < 0 ? str : str.slice(0, dot) + str.slice(dot + 1)) * 10n ** BigInt(k - fraction);
+    };
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 48271) % 2147483647;
+      return seed / 2147483647;
+    };
+    const values: number[] = [0.1, 0.2, 0.3, 1.005, 12.5, -12.5, 123.4567, 99999999.9999, 0.0001, 0.00015, 1234567890.1234, 2 ** -20];
+    for (let i = 0; i < 20000; i++) {
+      const digits = Math.floor(random() * 7);
+      values.push(Math.round((random() - 0.5) * 10 ** (4 + Math.floor(random() * 10))) / 10 ** digits, (random() - 0.5) * 1000);
+    }
+    for (const scale of [-1, -2, -4, -6, -8]) {
+      for (const v of values) {
+        if (Number.isInteger(v) || String(v).includes('e')) continue;
+        const [p] = bindParameters([col(SqlType.int64, { scale, subType: 2 })], [v], true);
+        const expected = reference(v, -scale);
+        if (expected === undefined) {
+          expect(p.field.type, `${v} (${scale})`).toBe(SqlType.varying);
+        } else {
+          expect(p.field.scale).toBe(scale);
+          expect(BigInt(p.value as number | bigint), `${v} (${scale})`).toBe(expected);
+        }
+      }
+    }
+  });
+
   it('dekodiert CHAR in Mehrbyte-Sätzen auf n Zeichen, NUMERIC je nach Option, BLOB als ID', () => {
     const w = new XdrWriter();
     w.fixed(Buffer.from([0]));

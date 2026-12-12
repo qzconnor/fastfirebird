@@ -58,9 +58,14 @@ export class XdrWriter {
   }
 
   /** xdr_quad / xdr_hyper: 64 Bit, höherwertiges Langwort zuerst. */
-  int64(value: bigint): this {
+  /** Ganzzahl mit Vorzeichen, 8 Byte; als number nur für sichere Ganzzahlen (Number.isSafeInteger). */
+  int64(value: bigint | number): this {
     this.ensure(8);
-    this.buf.writeBigInt64BE(value, this.pos);
+    if (typeof value === 'number') {
+      const high = Math.floor(value / 4294967296);
+      this.buf.writeInt32BE(high, this.pos);
+      this.buf.writeUInt32BE(value - high * 4294967296, this.pos + 4);
+    } else this.buf.writeBigInt64BE(value, this.pos);
     this.pos += 8;
     return this;
   }
