@@ -3,19 +3,20 @@
 Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht (kein fbclient, keine nativen Addons).
 Ziel, Regeln und Meilensteine: [HANDOVER.md](HANDOVER.md). Messergebnisse: [BENCHMARKS.md](BENCHMARKS.md).
 
-Stand: Meilenstein M4. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), verschlüsselt die Leitung (ChaCha64,
+Stand: Meilenstein M5. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), verschlüsselt die Leitung (ChaCha64,
 ChaCha, Arc4) und komprimiert sie auf Wunsch (zlib), führt SQL mit Parametern in Transaktionen aus und liest alle
 Datentypen von Firebird 3 bis 5: als Objekte, Arrays, über Cursor mit Vorausabruf, Zeilenansicht ohne Objekt je Zeile
-oder spaltenweise in Typed Arrays. Er läuft gegen Server mit unveränderter firebird.conf (WireCrypt = Required). Das
-Korrektheits-Oracle stimmt Feld für Feld mit dem .NET-Treiber überein. Noch nicht da: BLOB-Streams und Batch (M5),
-Pool (M6).
+oder spaltenweise in Typed Arrays. BLOBs lassen sich als Datenstrom lesen und schreiben, viele Parameterzeilen über
+die Batch-API ausführen, laufende Anweisungen abbrechen und mit Zeitgrenzen versehen. Er läuft gegen Server mit
+unveränderter firebird.conf (WireCrypt = Required). Das Korrektheits-Oracle stimmt Feld für Feld mit dem .NET-Treiber
+überein. Noch nicht da: Pool (M6).
 
 ## Voraussetzungen
 
 - Node 24 (Tests auch auf Node 22), .NET SDK 10, Docker Desktop (unter Windows mit WSL2-Backend)
 - `npm ci`
 
-## Verwendung (Stand M4)
+## Verwendung (Stand M5)
 
 ```ts
 import { connect, FirebirdError } from 'fastfirebird';
@@ -106,7 +107,43 @@ Darstellung der Werte (Option `values` bei `connect` oder je Aufruf):
 
 Parameter: `number`, `bigint`, `string`, `boolean`, `Date`, `Buffer`/`Uint8Array`, `null`. Passt ein Wert nicht genau in den
 beschriebenen Typ (z. B. `1.005` für NUMERIC(9,2) oder ein Text für DATE), geht er als Text und der Server wandelt um.
-Texte und Buffer für BLOB-Parameter werden als BLOB angelegt.
+Texte und Buffer für BLOB-Parameter werden als BLOB angelegt, ein `Readable` bzw. `AsyncIterable<Uint8Array>` wird
+dabei gestreamt. NUMERIC-Werte wie `12.5` gehen genau als skalierte Ganzzahl, wenn ihre Dezimalform in die Skala
+passt.
+
+BLOBs als Datenstrom (mehrere Leseanfragen unterwegs, Schreiben in Paketen mit begrenztem Fenster):
+
+```ts
+const tx = await db.startTransaction();
+const { rows } = await db.query('SELECT DATA FROM DOKUMENT WHERE ID = ?', [1], { transaction: tx, values: { blob: 'id' } });
+for await (const chunk of await db.openBlob(tx, rows[0].DATA)) hash.update(chunk); // oder (await db.openBlob(…)).stream()
+
+const writer = await db.createBlob(tx);
+await writer.write(teil1);
+await writer.write(teil2);
+await db.query('INSERT INTO DOKUMENT (ID, DATA) VALUES (?, ?)', [2, await writer.close()], { transaction: tx });
+await db.query('INSERT INTO DOKUMENT (ID, DATA) VALUES (?, ?)', [3, fs.createReadStream('datei.bin')], { transaction: tx });
+await tx.commit();
+```
+
+Batch (ab Firebird 4 über `op_batch_*`, ein Roundtrip je Block; unter Firebird 3 Zeile für Zeile mit demselben
+Ergebnis):
+
+```ts
+const result = await db.executeBatch('INSERT INTO T (ID, NAME) VALUES (?, ?)', zeilen, { continueOnError: true });
+result.rowsAffected; // je Zeile 1, bzw. -1 bei Fehlern
+result.errors;       // [{ index, error: FirebirdError }]
+// ohne continueOnError: BatchError bei der ersten gescheiterten Zeile (error.index, error.result)
+```
+
+Abbruch und Zeitgrenzen:
+
+```ts
+await db.query(sql, [], { signal: AbortSignal.timeout(5000) }); // FirebirdError, symbol 'cancelled'
+db.cancelOperation();                                           // bricht die laufende Operation ab
+await db.query(sql, [], { timeout: 2000 });                      // ab FB 4: isc_req_stmt_timeout
+const begrenzt = await connect({ ...ziel, statementTimeout: 30_000 }); // Vorgabe je Ausführung
+```
 
 ## Tests
 
