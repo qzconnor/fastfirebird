@@ -9,7 +9,8 @@ Datentypen von Firebird 3 bis 5: als Objekte, Arrays, über Cursor mit Vorausabr
 oder spaltenweise in Typed Arrays. BLOBs lassen sich als Datenstrom lesen und schreiben, viele Parameterzeilen über
 die Batch-API ausführen, laufende Anweisungen abbrechen und mit Zeitgrenzen versehen; für Server-Anwendungen gibt es
 einen Verbindungspool. Er läuft gegen Server mit unveränderter firebird.conf (WireCrypt = Required). Das
-Korrektheits-Oracle stimmt Feld für Feld mit dem .NET-Treiber überein. Lauffähige Beispiele: [examples/](examples/).
+Korrektheits-Oracle stimmt Feld für Feld mit dem .NET-Treiber überein. Lauffähige Beispiele: [examples/](examples/),
+alle Funktionen und Optionen: [API-Referenz](docs/API.md).
 
 ## Voraussetzungen
 
