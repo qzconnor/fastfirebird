@@ -12,7 +12,16 @@ einen Verbindungspool. Er läuft gegen Server mit unveränderter firebird.conf (
 Korrektheits-Oracle stimmt Feld für Feld mit dem .NET-Treiber überein. Lauffähige Beispiele: [examples/](examples/),
 alle Funktionen und Optionen: [API-Referenz](docs/API.md).
 
-## Voraussetzungen
+## Installation
+
+```sh
+npm install fastfirebird
+```
+
+Node ab 22, keine Laufzeitabhängigkeiten, ESM und CommonJS mit Typen. Getestet gegen Firebird 3.0, 4.0 und 5.0.
+Änderungen: [CHANGELOG.md](CHANGELOG.md).
+
+## Voraussetzungen zum Entwickeln
 
 - Node 24 (Tests auch auf Node 22), .NET SDK 10, Docker Desktop (unter Windows mit WSL2-Backend)
 - `npm ci`
@@ -225,3 +234,8 @@ npm run oracle:dotnet -- --server fb5 --out test/oracle/expected/fb5.json
 Führt `test/oracle/queries.json` mit dem .NET-Treiber aus und schreibt die Normalform aus HANDOVER.md.
 `test/oracle/oracle.test.ts` (Teil von `npm test`) führt dieselben Abfragen mit fastfirebird aus und vergleicht Feld
 für Feld; Werte, die FirebirdClient nicht liefert (Zonen mit festem Abstand), stehen geprüft in `test/oracle/manual.json`.
+
+## Lizenz
+
+[MIT](LICENSE). Die Fehlermeldungstexte in `src/errors/messages.ts` stammen aus dem Firebird-Projekt; Herkunft und
+Lizenzhinweise in [NOTICE](NOTICE).

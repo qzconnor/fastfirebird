@@ -1,9 +1,28 @@
 {
   "name": "fastfirebird",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Firebird client for Node.js speaking the wire protocol directly (no fbclient, no native addons)",
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "author": "qzconnor",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qzconnor/fastfirebird.git"
+  },
+  "homepage": "https://qzconnor.github.io/fastfirebird/",
+  "bugs": {
+    "url": "https://github.com/qzconnor/fastfirebird/issues"
+  },
+  "keywords": [
+    "firebird",
+    "firebirdsql",
+    "database",
+    "sql",
+    "driver",
+    "client",
+    "wire-protocol",
+    "interbase",
+    "typescript"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -24,10 +43,12 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node scripts/build-dts.ts",
     "docs": "node scripts/build-docs.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
@@ -46,8 +67,11 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@types/node": "^24.19.5",
+    "@typescript/typescript6": "^6.0.2",
     "node-firebird": "^2.25.0",
     "node-firebird-driver-native": "^3.7.1",
+    "rollup": "^4.70.2",
+    "rollup-plugin-dts": "^6.5.1",
     "tsup": "^9.0.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

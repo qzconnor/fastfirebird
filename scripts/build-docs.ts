@@ -195,17 +195,19 @@ function linker(from: string): LinkMap {
 
 const headings: Heading[] = [];
 
-// Einführung: Kopf des README (ohne Titel) und der Abschnitt "Verwendung"
+// Einführung: Kopf des README (ohne Titel) und die Abschnitte "Installation" und "Verwendung"
 const readme = read('README.md');
 const intro = readme
   .split(/\n## /)[0]
   .replace(/^# .*\n/, '')
   .trim();
-const usage = readme.match(/\n## Verwendung[^\n]*\n([\s\S]*?)(?=\n## )/)?.[1] ?? '';
+const section = (name: string) => readme.match(new RegExp(`\\n## ${name}[^\\n]*\\n([\\s\\S]*?)(?=\\n## )`))?.[1] ?? '';
 const introHtml = [
   `<h1 id="einfuehrung">fastfirebird</h1>`,
   markdown(intro, 'Einführung', 'intro-', linker('README.md'), headings),
-  markdown(`## Verwendung\n\n${usage}`, 'Einführung', 'intro-', linker('README.md'), headings),
+  ...['Installation', 'Verwendung'].map((name) =>
+    markdown(`## ${name}\n\n${section(name)}`, 'Einführung', 'intro-', linker('README.md'), headings),
+  ),
 ].join('\n');
 headings.unshift({ level: 2, id: 'einfuehrung', text: 'Überblick', group: 'Einführung' });
 

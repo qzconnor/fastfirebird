@@ -40,7 +40,7 @@ import {
 } from './statement.ts';
 import { buildTpb, Transaction, type TransactionOptions } from './transaction.ts';
 
-export const VERSION = '0.0.0';
+export const VERSION = '0.1.0';
 
 export interface ConnectOptions {
   /** Server; Standard "localhost". */
