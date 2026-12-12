@@ -1,5 +1,6 @@
-// Erzeugt die API-Website (GitHub Pages) aus README.md, docs/API.md und examples/ als eine eigenständige HTML-Seite
-// (ohne Abhängigkeiten): node scripts/build-docs.ts [Ausgabeverzeichnis, Standard docs/site]
+// Erzeugt die API-Website (GitHub Pages) aus den READMEs, der API-Referenz und examples/ als eigenständige HTML-Seiten
+// (ohne Abhängigkeiten), deutsch und englisch: node scripts/build-docs.ts [Ausgabeverzeichnis, Standard docs/site]
+// → <Ausgabe>/index.html (deutsch) und <Ausgabe>/en/index.html (englisch)
 //
 // Links auf andere Dateien des Repos zeigen auf GitHub, wenn GITHUB_SERVER_URL, GITHUB_REPOSITORY und GITHUB_SHA
 // gesetzt sind (GitHub Actions), sonst relativ auf die Dateien im Arbeitsverzeichnis.
@@ -9,13 +10,115 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = resolve(root, process.argv[2] ?? 'docs/site');
+const siteDir = resolve(root, process.argv[2] ?? 'docs/site');
 const read = (path: string) => readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n');
+const toUrl = (path: string) => path.replace(/\\/g, '/');
 
 const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
 const repoBase =
   GITHUB_SERVER_URL && GITHUB_REPOSITORY ? `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA ?? 'main'}/` : undefined;
 const version = (JSON.parse(read('package.json')) as { version: string }).version;
+
+// ---------------------------------------------------------------------------------------------------- Sprachen
+
+interface Lang {
+  code: string;
+  /** Verzeichnis der Seite unter siteDir */
+  dir: string;
+  /** Name in der Sprachumschaltung */
+  name: string;
+  readme: string;
+  api: string;
+  examplesReadme: string;
+  /** Abschnitte des README, die in die Einführung kommen */
+  readmeSections: string[];
+  ids: { intro: string; examples: string; examplePrefix: string };
+  groups: { intro: string; api: string; examples: string };
+  text: {
+    overview: string;
+    apiTitle: string;
+    examplesTitle: string;
+    title: string;
+    description: string;
+    tag: string;
+    search: string;
+    searchLabel: string;
+    menuLabel: string;
+    copy: string;
+    copyLabel: string;
+    copied: string;
+    copyFailed: string;
+    light: string;
+    dark: string;
+    footer: string;
+    languages: string;
+  };
+}
+
+const LANGS: Lang[] = [
+  {
+    code: 'de',
+    dir: '',
+    name: 'Deutsch',
+    readme: 'README.md',
+    api: 'docs/API.md',
+    examplesReadme: 'examples/README.md',
+    readmeSections: ['Installation', 'Verwendung'],
+    ids: { intro: 'einfuehrung', examples: 'beispiele', examplePrefix: 'beispiel-' },
+    groups: { intro: 'Einführung', api: 'API-Referenz', examples: 'Beispiele' },
+    text: {
+      overview: 'Überblick',
+      apiTitle: 'API-Referenz',
+      examplesTitle: 'Beispiele',
+      title: 'fastfirebird – API-Referenz',
+      description: 'Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht: Verwendung, API-Referenz und Beispiele.',
+      tag: 'Firebird-Client für Node.js über das Wire-Protokoll',
+      search: 'Suchen (/)',
+      searchLabel: 'Navigation durchsuchen',
+      menuLabel: 'Navigation',
+      copy: 'Kopieren',
+      copyLabel: 'Code kopieren',
+      copied: 'Kopiert',
+      copyFailed: 'Fehler',
+      light: 'Hell',
+      dark: 'Dunkel',
+      footer: 'Erzeugt aus README.md, docs/API.md und examples/ mit',
+      languages: 'Sprache',
+    },
+  },
+  {
+    code: 'en',
+    dir: 'en',
+    name: 'English',
+    readme: 'README.en.md',
+    api: 'docs/API.en.md',
+    examplesReadme: 'examples/README.en.md',
+    readmeSections: ['Installation', 'Usage'],
+    ids: { intro: 'introduction', examples: 'examples', examplePrefix: 'example-' },
+    groups: { intro: 'Introduction', api: 'API reference', examples: 'Examples' },
+    text: {
+      overview: 'Overview',
+      apiTitle: 'API reference',
+      examplesTitle: 'Examples',
+      title: 'fastfirebird – API reference',
+      description: 'Firebird client for Node.js that speaks the wire protocol directly: usage, API reference and examples.',
+      tag: 'Firebird client for Node.js over the wire protocol',
+      search: 'Search (/)',
+      searchLabel: 'Search the navigation',
+      menuLabel: 'Navigation',
+      copy: 'Copy',
+      copyLabel: 'Copy code',
+      copied: 'Copied',
+      copyFailed: 'Failed',
+      light: 'Light',
+      dark: 'Dark',
+      footer: 'Generated from README.en.md, docs/API.en.md and examples/ with',
+      languages: 'Language',
+    },
+  },
+];
+
+const pagePath = (lang: Lang) => join(siteDir, lang.dir, 'index.html');
 
 // ---------------------------------------------------------------------------------------------------- Markdown
 
@@ -25,6 +128,17 @@ interface Heading {
   text: string;
   group: string;
 }
+
+/** Was ein Markdown-Text zum Umsetzen braucht: Gruppe in der Navigation, Präfix der Anker, Linkziele. */
+interface Context {
+  group: string;
+  prefix: string;
+  link: LinkMap;
+  headings: Heading[];
+  lang: Lang;
+}
+
+type LinkMap = (href: string) => string;
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -46,13 +160,11 @@ function slugger(prefix: string): (text: string) => string {
   };
 }
 
-type LinkMap = (href: string) => string;
-
 function inline(text: string, link: LinkMap): string {
   // Code-Spannen zuerst durch Platzhalter ersetzen, damit in ihnen nichts weiter ersetzt wird,
   // Fettschrift und Links um Code (**`x`**, [`x`](…)) aber trotzdem greifen
   const spans: string[] = [];
-  return escapeHtml(text.replace(/`([^`]+)`/g, (_, code: string) => `\uE000${spans.push(code) - 1}\uE000`))
+  return escapeHtml(text.replace(/`([^`]+)`/g, (_, code: string) => `${spans.push(code) - 1}`))
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => {
       const target = link(href.replace(/&amp;/g, '&'));
       const external = /^https?:/.test(target);
@@ -60,7 +172,7 @@ function inline(text: string, link: LinkMap): string {
     })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[\s(])_([^_]+)_(?=[\s).,:;]|$)/g, '$1<em>$2</em>')
-    .replace(/\uE000(\d+)\uE000/g, (_, i: string) => `<code>${escapeHtml(spans[Number(i)] as string)}</code>`);
+    .replace(/(\d+)/g, (_, i: string) => `<code>${escapeHtml(spans[Number(i)] as string)}</code>`);
 }
 
 const KEYWORDS =
@@ -88,8 +200,9 @@ function highlight(code: string, lang: string): string {
   return out + escapeHtml(code.slice(last));
 }
 
-function codeBlock(code: string, lang: string): string {
-  return `<div class="code"><button class="copy" type="button" aria-label="Code kopieren">Kopieren</button><pre><code class="lang-${escapeHtml(lang)}">${highlight(code, lang)}</code></pre></div>`;
+function codeBlock(code: string, lang: string, ui: Lang): string {
+  const { copy, copyLabel } = ui.text;
+  return `<div class="code"><button class="copy" type="button" aria-label="${copyLabel}">${copy}</button><pre><code class="lang-${escapeHtml(lang)}">${highlight(code, lang)}</code></pre></div>`;
 }
 
 function table(lines: string[], link: LinkMap): string {
@@ -123,8 +236,9 @@ function list(lines: string[], link: LinkMap): string {
   return `<ul>${items.map((i) => `<li>${inline(i.text, link)}${i.children.length ? list(i.children, link) : ''}</li>`).join('')}</ul>`;
 }
 
-function markdown(source: string, group: string, prefix: string, link: LinkMap, headings: Heading[]): string {
-  const slug = slugger(prefix);
+function markdown(source: string, ctx: Context): string {
+  const { link, headings, group } = ctx;
+  const slug = slugger(ctx.prefix);
   const lines = source.split('\n');
   const out: string[] = [];
   let i = 0;
@@ -135,7 +249,7 @@ function markdown(source: string, group: string, prefix: string, link: LinkMap, 
       const code: string[] = [];
       for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]);
       i++;
-      out.push(codeBlock(code.join('\n'), fence[1] || 'text'));
+      out.push(codeBlock(code.join('\n'), fence[1] || 'text', ctx.lang));
       continue;
     }
     const heading = line.match(/^(#{1,6})\s+(.*)$/);
@@ -179,64 +293,27 @@ function markdown(source: string, group: string, prefix: string, link: LinkMap, 
 
 // ---------------------------------------------------------------------------------------------------- Inhalt
 
-/** Link aus einer Markdown-Datei unter `from` auf ein Ziel der Seite oder eine Datei des Repos abbilden. */
-function linker(from: string): LinkMap {
+/** Zeile mit der Sprachumschaltung der Markdown-Dateien ("**Deutsch** · [English](…) …"); die Seite hat ihre eigene. */
+const LANGUAGE_LINE = /^(?:\*\*(?:Deutsch|English)\*\*|\[(?:Deutsch|English)\]\([^)]*\)).*\n+/m;
+
+/** Link aus einer Markdown-Datei unter `from` auf ein Ziel der Seite, der Seite in der anderen Sprache oder eine Datei des Repos abbilden. */
+function linker(from: string, lang: Lang): LinkMap {
+  const outDir = dirname(pagePath(lang));
   return (href) => {
     if (/^(https?:|mailto:|#)/.test(href)) return href;
     const [path, hash] = href.split('#');
-    const target = relative(root, resolve(root, dirname(from), path)).replace(/\\/g, '/');
-    if (target === 'README.md') return hash ? `#intro-${hash}` : '#einfuehrung';
-    if (target === 'docs/API.md') return hash ? `#${hash}` : '#api';
-    if (target === 'examples' || target.startsWith('examples/')) return '#beispiele';
+    const target = toUrl(relative(root, resolve(root, dirname(from), path)));
+    for (const other of LANGS) {
+      const page = other === lang ? '' : toUrl(relative(outDir, pagePath(other)));
+      if (target === other.readme) return `${page}#${hash ? `intro-${hash}` : other.ids.intro}`;
+      if (target === other.api) return `${page}#${hash ?? 'api'}`;
+      if (target === other.examplesReadme) return `${page}#${other.ids.examples}`;
+    }
+    if (target === 'examples' || target.startsWith('examples/')) return `#${lang.ids.examples}`;
     if (repoBase) return repoBase + target + (hash ? `#${hash}` : '');
-    return `${relative(outDir, join(root, target)).replace(/\\/g, '/')}${hash ? `#${hash}` : ''}`;
+    return `${toUrl(relative(outDir, join(root, target)))}${hash ? `#${hash}` : ''}`;
   };
 }
-
-const headings: Heading[] = [];
-
-// Einführung: Kopf des README (ohne Titel) und die Abschnitte "Installation" und "Verwendung"
-const readme = read('README.md');
-const intro = readme
-  .split(/\n## /)[0]
-  .replace(/^# .*\n/, '')
-  .trim();
-const section = (name: string) => readme.match(new RegExp(`\\n## ${name}[^\\n]*\\n([\\s\\S]*?)(?=\\n## )`))?.[1] ?? '';
-const introHtml = [
-  `<h1 id="einfuehrung">fastfirebird</h1>`,
-  markdown(intro, 'Einführung', 'intro-', linker('README.md'), headings),
-  ...['Installation', 'Verwendung'].map((name) =>
-    markdown(`## ${name}\n\n${section(name)}`, 'Einführung', 'intro-', linker('README.md'), headings),
-  ),
-].join('\n');
-headings.unshift({ level: 2, id: 'einfuehrung', text: 'Überblick', group: 'Einführung' });
-
-// API-Referenz: docs/API.md ohne den Titel
-const api = read('docs/API.md').replace(/^# .*\n/, '');
-const apiHtml = `<h1 id="api">API-Referenz</h1>\n${markdown(api, 'API-Referenz', '', linker('docs/API.md'), headings)}`;
-
-// Beispiele: Anleitung aus examples/README.md, dann jede Datei mit ihrer Beschreibung aus der Tabelle dort
-const examplesReadme = read('examples/README.md');
-const descriptions = new Map([...examplesReadme.matchAll(/^\| `([^`]+)` \| ([^|]+) \|$/gm)].map((m) => [m[1], m[2].trim()] as const));
-const exampleFiles = readdirSync(join(root, 'examples'))
-  .filter((f) => /^\d+-.*\.ts$/.test(f))
-  .sort();
-const examplesIntro = examplesReadme
-  .replace(/^# .*\n/, '')
-  .split(/\n\| Datei/)[0]
-  .trim();
-const examplesHtml = [
-  `<h1 id="beispiele">Beispiele</h1>`,
-  markdown(examplesIntro, 'Beispiele', 'beispiele-', linker('examples/README.md'), headings),
-  ...exampleFiles.map((f) => {
-    const id = `beispiel-${f.replace(/\.ts$/, '')}`;
-    const title = descriptions.get(f) ?? f;
-    headings.push({ level: 2, id, text: title, group: 'Beispiele' });
-    return `<h2 id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${escapeHtml(title)} <span class="file">${escapeHtml(f)}</span></h2>\n${codeBlock(read(`examples/${f}`).trimEnd(), 'ts')}`;
-  }),
-].join('\n');
-
-// ---------------------------------------------------------------------------------------------------- Seite
 
 /** Kurzer Eintrag für die Navigation: connect(options: …): … → connect(), Typ = … / extends … → Typ. */
 const navLabel = (text: string) =>
@@ -245,7 +322,7 @@ const navLabel = (text: string) =>
     .replace(/\s(=|extends)\s.*$/, '')
     .replace(/<.*$/, '');
 
-function navigation(): string {
+function navigation(headings: Heading[], lang: Lang): string {
   const groups = new Map<string, Heading[]>();
   for (const h of headings) if (h.level <= 3) (groups.get(h.group) ?? groups.set(h.group, []).get(h.group))?.push(h);
   return [...groups]
@@ -254,7 +331,7 @@ function navigation(): string {
       let open = false;
       for (const h of hs) {
         // Unter der API-Referenz: Abschnitte (h2) mit ihren Einträgen (h3); sonst nur h2
-        if (h.level === 3 && group !== 'API-Referenz') continue;
+        if (h.level === 3 && group !== lang.groups.api) continue;
         if (h.level === 2) {
           if (open) items.push('</ul></li>');
           items.push(`<li><a href="#${h.id}">${escapeHtml(h.text)}</a><ul>`);
@@ -268,6 +345,107 @@ function navigation(): string {
     .replace(/<ul><\/ul>/g, '');
 }
 
+function build(lang: Lang): { html: string; headings: number } {
+  const headings: Heading[] = [];
+  const context = (group: string, prefix: string, from: string): Context => ({ group, prefix, link: linker(from, lang), headings, lang });
+
+  // Einführung: Kopf des README (ohne Titel und Sprachzeile) und die Abschnitte "Installation" und "Verwendung"
+  const readme = read(lang.readme);
+  const intro = readme
+    .split(/\n## /)[0]
+    .replace(/^# .*\n/, '')
+    .replace(LANGUAGE_LINE, '')
+    .trim();
+  const section = (name: string) => readme.match(new RegExp(`\\n## ${name}[^\\n]*\\n([\\s\\S]*?)(?=\\n## )`))?.[1] ?? '';
+  const introContext = context(lang.groups.intro, 'intro-', lang.readme);
+  const introHtml = [
+    `<h1 id="${lang.ids.intro}">fastfirebird</h1>`,
+    markdown(intro, introContext),
+    ...lang.readmeSections.map((name) => markdown(`## ${name}\n\n${section(name)}`, introContext)),
+  ].join('\n');
+  headings.unshift({ level: 2, id: lang.ids.intro, text: lang.text.overview, group: lang.groups.intro });
+
+  // API-Referenz ohne Titel und Sprachzeile
+  const api = read(lang.api)
+    .replace(/^# .*\n/, '')
+    .replace(LANGUAGE_LINE, '');
+  const apiHtml = `<h1 id="api">${lang.text.apiTitle}</h1>\n${markdown(api, context(lang.groups.api, '', lang.api))}`;
+
+  // Beispiele: Anleitung aus examples/README, dann jede Datei mit ihrer Beschreibung aus der Tabelle dort
+  const examplesReadme = read(lang.examplesReadme);
+  const descriptions = new Map([...examplesReadme.matchAll(/^\| `([^`]+)` \| ([^|]+) \|$/gm)].map((m) => [m[1], m[2].trim()] as const));
+  const exampleFiles = readdirSync(join(root, 'examples'))
+    .filter((f) => /^\d+-.*\.ts$/.test(f))
+    .sort();
+  const examplesIntro = examplesReadme
+    .replace(/^# .*\n/, '')
+    .replace(LANGUAGE_LINE, '')
+    .split(/\n\| /)[0]
+    .trim();
+  const examplesHtml = [
+    `<h1 id="${lang.ids.examples}">${lang.text.examplesTitle}</h1>`,
+    markdown(examplesIntro, context(lang.groups.examples, `${lang.ids.examples}-`, lang.examplesReadme)),
+    ...exampleFiles.map((f) => {
+      const id = `${lang.ids.examplePrefix}${f.replace(/\.ts$/, '')}`;
+      const title = descriptions.get(f) ?? f;
+      headings.push({ level: 2, id, text: title, group: lang.groups.examples });
+      return `<h2 id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${escapeHtml(title)} <span class="file">${escapeHtml(f)}</span></h2>\n${codeBlock(read(`examples/${f}`).trimEnd(), 'ts', lang)}`;
+    }),
+  ].join('\n');
+
+  const t = lang.text;
+  const here = dirname(pagePath(lang));
+  const alternates = LANGS.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${toUrl(relative(here, pagePath(l)))}">`).join(
+    '\n',
+  );
+  // Auf schmalen Bildschirmen nur das Kürzel (DE, EN)
+  const switcher = LANGS.map((l) => {
+    const label = `<span class="long">${l.name}</span><span class="short">${l.code.toUpperCase()}</span>`;
+    return l === lang
+      ? `<span class="lang current" lang="${l.code}" aria-current="page">${label}</span>`
+      : `<a class="lang" href="${toUrl(relative(here, pagePath(l)))}" hreflang="${l.code}" lang="${l.code}" title="${l.name}">${label}</a>`;
+  }).join('');
+  const strings = JSON.stringify({ copy: t.copy, copied: t.copied, copyFailed: t.copyFailed, light: t.light, dark: t.dark });
+
+  const html = `<!DOCTYPE html>
+<html lang="${lang.code}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${t.title}</title>
+<meta name="description" content="${escapeHtml(t.description)}">
+${alternates}
+<style>${CSS}</style>
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+</head>
+<body>
+<header>
+  <button id="menu" type="button" aria-label="${t.menuLabel}">☰</button>
+  <a class="brand" href="#${lang.ids.intro}">fast<span>firebird</span></a>
+  <span class="tag">${t.tag} · Version ${escapeHtml(version)}</span>
+  <span class="spacer"></span>
+  <nav class="langs" aria-label="${t.languages}">${switcher}</nav>
+  <button id="theme" type="button">${t.dark}</button>
+</header>
+<aside>
+  <input id="search" type="search" placeholder="${t.search}" aria-label="${t.searchLabel}">
+  <nav>${navigation(headings, lang)}</nav>
+</aside>
+<main>
+<section>${introHtml}</section>
+<section>${apiHtml}</section>
+<section>${examplesHtml}</section>
+<footer>${t.footer} <code>node scripts/build-docs.ts</code>.</footer>
+</main>
+<script>const UI = ${strings};${SCRIPT}</script>
+</body>
+</html>
+`;
+  return { html, headings: headings.length };
+}
+
+// ---------------------------------------------------------------------------------------------------- Seite
+
 const CSS = `
 :root{color-scheme:light;--bg:#ffffff;--bg2:#f6f7f9;--bg3:#eef0f3;--fg:#1d2430;--fg2:#5a6372;--line:#dfe3e8;--accent:#c2410c;--accent2:#9a3412;--code:#f3f4f6;--k:#7c3aed;--s:#0f766e;--n:#b45309;--c:#6b7280;--shadow:0 1px 2px rgba(0,0,0,.06)}
 [data-theme=dark]{color-scheme:dark;--bg:#0f1218;--bg2:#151a22;--bg3:#1c222c;--fg:#e4e7ec;--fg2:#9aa3b2;--line:#2a313c;--accent:#fb923c;--accent2:#fdba74;--code:#1a2029;--k:#c4b5fd;--s:#5eead4;--n:#fcd34d;--c:#8b95a5;--shadow:none}
@@ -278,7 +456,10 @@ header{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:cent
 header .brand{font-weight:700;font-size:17px;color:var(--fg)}header .brand span{color:var(--accent)}
 header .tag{color:var(--fg2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header .spacer{flex:1}
-header button,#menu{background:var(--bg2);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit;font-size:13px}
+header .langs{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px;flex:none}
+header .lang{padding:5px 10px;color:var(--fg2)}header .lang:hover{background:var(--bg2);text-decoration:none}
+header .lang.current{background:var(--bg3);color:var(--fg);font-weight:600}
+header button,#menu{background:var(--bg2);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit;font-size:13px;flex:none}
 #menu{display:none}
 aside{position:fixed;top:56px;bottom:0;left:0;width:290px;overflow-y:auto;padding:16px 12px 40px;border-right:1px solid var(--line);background:var(--bg2)}
 #search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:14px;margin-bottom:12px}
@@ -309,14 +490,17 @@ th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-ali
 th{background:var(--bg2);font-weight:600}tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--bg2) 55%,transparent)}
 td code{white-space:nowrap}
 footer{margin-top:64px;padding-top:16px;border-top:1px solid var(--line);color:var(--fg2);font-size:13px}
-@media (max-width:900px){#menu{display:inline-block}aside{transform:translateX(-100%);transition:transform .2s;z-index:9;width:84vw;max-width:320px}body.nav-open aside{transform:none}main{margin-left:0;padding:72px 18px 60px}header .tag{display:none}.anchor{display:none}}
+@media (max-width:900px){#menu{display:inline-block}aside{transform:translateX(-100%);transition:transform .2s;z-index:9;width:84vw;max-width:320px}body.nav-open aside{transform:none}main{margin-left:0;padding:72px 18px 60px}header{gap:10px;padding:0 12px}header .tag{display:none}.anchor{display:none}}
+header .lang .short{display:none}
+@media (max-width:440px){header .lang .long{display:none}header .lang .short{display:inline}}
 `;
 
+// Erwartet die Konstante UI mit den Texten der Seite (copy, copied, copyFailed, light, dark)
 const SCRIPT = `
 (() => {
   const root = document.documentElement;
   const toggle = document.getElementById('theme');
-  const label = () => { toggle.textContent = root.dataset.theme === 'dark' ? 'Hell' : 'Dunkel'; };
+  const label = () => { toggle.textContent = root.dataset.theme === 'dark' ? UI.light : UI.dark; };
   label();
   toggle.addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -329,9 +513,9 @@ const SCRIPT = `
   for (const button of document.querySelectorAll('.copy')) {
     button.addEventListener('click', async () => {
       const code = button.parentElement.querySelector('code').innerText;
-      try { await navigator.clipboard.writeText(code); button.textContent = 'Kopiert'; }
-      catch { button.textContent = 'Fehler'; }
-      setTimeout(() => { button.textContent = 'Kopieren'; }, 1500);
+      try { await navigator.clipboard.writeText(code); button.textContent = UI.copied; }
+      catch { button.textContent = UI.copyFailed; }
+      setTimeout(() => { button.textContent = UI.copy; }, 1500);
     });
   }
 
@@ -370,40 +554,11 @@ const SCRIPT = `
 })();
 `;
 
-const page = `<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fastfirebird – API-Referenz</title>
-<meta name="description" content="Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht: Verwendung, API-Referenz und Beispiele.">
-<style>${CSS}</style>
-<script>document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
-</head>
-<body>
-<header>
-  <button id="menu" type="button" aria-label="Navigation">☰</button>
-  <a class="brand" href="#einfuehrung">fast<span>firebird</span></a>
-  <span class="tag">Firebird-Client für Node.js über das Wire-Protokoll · Version ${escapeHtml(version)}</span>
-  <span class="spacer"></span>
-  <button id="theme" type="button">Dunkel</button>
-</header>
-<aside>
-  <input id="search" type="search" placeholder="Suchen (/)" aria-label="Navigation durchsuchen">
-  <nav>${navigation()}</nav>
-</aside>
-<main>
-<section>${introHtml}</section>
-<section>${apiHtml}</section>
-<section>${examplesHtml}</section>
-<footer>Erzeugt aus README.md, docs/API.md und examples/ mit <code>node scripts/build-docs.ts</code>.</footer>
-</main>
-<script>${SCRIPT}</script>
-</body>
-</html>
-`;
-
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, 'index.html'), page);
-writeFileSync(join(outDir, '.nojekyll'), '');
-console.log(`${relative(root, join(outDir, 'index.html'))}: ${(page.length / 1024).toFixed(0)} KB, ${headings.length} Überschriften`);
+for (const lang of LANGS) {
+  const { html, headings } = build(lang);
+  const file = pagePath(lang);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, html);
+  console.log(`${toUrl(relative(root, file))}: ${(html.length / 1024).toFixed(0)} KB, ${headings} Überschriften`);
+}
+writeFileSync(join(siteDir, '.nojekyll'), '');

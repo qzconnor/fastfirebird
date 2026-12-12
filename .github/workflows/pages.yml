@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - README.md
+      - README.en.md
       - docs/**
       - examples/**
       - scripts/build-docs.ts

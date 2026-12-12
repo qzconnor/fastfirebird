@@ -1,5 +1,7 @@
 # fastfirebird
 
+**Deutsch** · [English](README.en.md) · Website: [qzconnor.github.io/fastfirebird](https://qzconnor.github.io/fastfirebird/)
+
 Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht (kein fbclient, keine nativen Addons).
 Ziel, Regeln und Meilensteine: [HANDOVER.md](HANDOVER.md). Messergebnisse: [BENCHMARKS.md](BENCHMARKS.md).
 
@@ -178,7 +180,7 @@ verwirft er und öffnet bei Bedarf neue. `min` Verbindungen bleiben auch im Leer
 ## Dokumentation als Website
 
 ```sh
-npm run docs   # docs/site/index.html aus README.md (Verwendung), docs/API.md und examples/
+npm run docs   # docs/site/index.html (deutsch) und docs/site/en/index.html (englisch) aus den READMEs, docs/ und examples/
 ```
 
 Ohne Abhängigkeiten, die Seite funktioniert auch direkt aus dem Dateisystem. Auf GitHub veröffentlicht der Workflow

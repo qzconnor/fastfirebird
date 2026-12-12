@@ -1,5 +1,7 @@
 # API-Referenz
 
+**Deutsch** · [English](API.en.md)
+
 Alle öffentlichen Funktionen, Klassen und Typen von `fastfirebird` (Stand M7). Einführung mit Beispielen:
 [README](../README.md) (Abschnitt „Verwendung“), lauffähige Programme: [examples/](../examples/). Alle Exporte kommen aus
 dem Paket selbst:
