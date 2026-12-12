@@ -9,6 +9,8 @@ export {
   type QueryOptions,
   VERSION,
 } from './api/attachment.ts';
+export { BatchError, type BatchOptions, type BatchResult, type BatchRowError } from './api/batch.ts';
+export { BlobReader, BlobWriter } from './api/blob.ts';
 export { RowView } from './api/row-view.ts';
 export {
   type ColumnarResult,
@@ -37,5 +39,5 @@ export {
   ValueVector,
 } from './wire/columnar.ts';
 export type { WireCryptMode } from './wire/connection.ts';
-export { DEFAULT_VALUE_OPTIONS, type ScaledInteger, type ValueOptions, type ZonedValue } from './wire/message.ts';
+export { BlobId, DEFAULT_VALUE_OPTIONS, type ScaledInteger, type ValueOptions, type ZonedValue } from './wire/message.ts';
 export { ConnectionError } from './wire/socket.ts';

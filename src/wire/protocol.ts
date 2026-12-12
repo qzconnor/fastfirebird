@@ -56,6 +56,7 @@ export const Op = {
   infoRequest: 41,
   infoTransaction: 42,
   infoBlob: 43,
+  batchSegments: 44,
   commitRetaining: 50,
   openBlob2: 56,
   createBlob2: 57,
@@ -84,9 +85,43 @@ export const Op = {
   crypt: 96,
   cryptKeyCallback: 97,
   condAccept: 98,
+  batchCreate: 99,
+  batchMsg: 100,
+  batchExec: 101,
+  batchRls: 102,
+  batchCs: 103,
+  batchRegblob: 104,
+  batchBlobStream: 105,
+  batchSetBpb: 106,
+  batchCancel: 109,
+  batchSync: 110,
+  infoBatch: 111,
   dummy: 71,
   responsePiggyback: 72,
 } as const;
+
+/** Arten von op_cancel (consts_pub.h: fb_cancel_*). */
+export const fb_cancel_disable = 1;
+export const fb_cancel_enable = 2;
+export const fb_cancel_raise = 3;
+export const fb_cancel_abort = 4;
+
+/**
+ * Parameterblock von op_batch_create (FirebirdInterface.idl: interface Batch). WideTagged-Clumplets (Tag, 4 Byte
+ * Länge LE, Wert), erstes Byte die Version.
+ */
+export const BATCH_VERSION1 = 1;
+export const BATCH_TAG_MULTIERROR = 1;
+export const BATCH_TAG_RECORD_COUNTS = 2;
+export const BATCH_TAG_BUFFER_BYTES_SIZE = 3;
+export const BATCH_TAG_BLOB_POLICY = 4;
+export const BATCH_TAG_DETAILED_ERRORS = 5;
+export const BATCH_BLOB_ID_USER = 2;
+/** BatchCompletionState: Zeile gescheitert bzw. ohne Zählung (FirebirdInterface.idl). */
+export const BATCH_EXECUTE_FAILED = -1;
+export const BATCH_SUCCESS_NO_INFO = -2;
+/** Puffergröße des Servers für die Nachrichten eines Batches (dsql/DsqlBatch.h: BUFFER_LIMIT). */
+export const BATCH_BUFFER_LIMIT = 16 * 1024 * 1024;
 
 /** Gelesen werden höchstens 10 angebotene Versionen (protocol.h: p_cnct_versions[10]). */
 export const MAX_OFFERED_VERSIONS = 10;

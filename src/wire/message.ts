@@ -78,6 +78,11 @@ export interface ValueOptions {
    * Zeitzonentypen immer als { utc, timeZone } mit `utc` in der gewählten Form (bei 'date' ein Date als Zeitpunkt).
    */
   dateTime: 'date' | 'epoch' | 'string';
+  /**
+   * BLOB-Spalten: 'content' lädt den Inhalt nach dem Fetch (Text-BLOB als string, sonst Buffer); 'id' liefert eine
+   * BlobId, deren Inhalt sich mit Attachment.openBlob als Datenstrom lesen lässt.
+   */
+  blob?: 'content' | 'id';
 }
 
 export const DEFAULT_VALUE_OPTIONS: Readonly<ValueOptions> = Object.freeze({
@@ -86,6 +91,7 @@ export const DEFAULT_VALUE_OPTIONS: Readonly<ValueOptions> = Object.freeze({
   numeric: 'number',
   decfloat: 'string',
   dateTime: 'date',
+  blob: 'content',
 });
 
 /** Wert mit Zeitzone: Zeitpunkt in UTC und Zone (Region oder "+hh:mm"). */
@@ -218,6 +224,64 @@ export function buildBlr(fields: readonly MessageField[]): Buffer {
   }
   out.push(blr_end, blr_eoc);
   return Buffer.from(out);
+}
+
+/** Größe und Ausrichtung eines Felds im Nachrichtenpuffer des Servers (dsc.h: type_alignments, Typgrößen). */
+function fieldLayout(f: MessageField): [size: number, align: number] {
+  switch (f.type) {
+    case SqlType.varying:
+      return [f.length + 2, 2];
+    case SqlType.text:
+    case SqlType.null:
+      return [f.length, 1];
+    case SqlType.short:
+      return [2, 2];
+    case SqlType.long:
+    case SqlType.float:
+    case SqlType.date:
+    case SqlType.time:
+      return [4, 4];
+    case SqlType.int64:
+    case SqlType.double:
+    case SqlType.dFloat:
+    case SqlType.dec16:
+      return [8, 8];
+    case SqlType.int128:
+    case SqlType.dec34:
+      return [16, 8];
+    case SqlType.timestamp:
+    case SqlType.blob:
+    case SqlType.array:
+    case SqlType.quad:
+    case SqlType.timeTz:
+    case SqlType.timeTzEx:
+      return [8, 4];
+    case SqlType.timestampTz:
+    case SqlType.timestampTzEx:
+      return [12, 4];
+    case SqlType.boolean:
+      return [1, 1];
+    default:
+      throw new TypeError(`Datentyp ${f.type} wird nicht unterstützt`);
+  }
+}
+
+/**
+ * Länge der Nachricht zur BLR aus buildBlr, wie der Server sie berechnet (MsgMetadata::makeOffsets,
+ * fb_utils::sqlTypeToDsc): je Feld Wert (ausgerichtet) und NULL-Indikator (2 Byte, ausgerichtet). op_batch_create
+ * verlangt sie genau (InternalMessageBuffer: "Invalid message length"). `aligned`: auf 8 Byte aufgerundet, so legt
+ * der Server die Nachrichten im Batch-Puffer ab (protocol.cpp: rsr_batch_size, FB_ALIGNMENT).
+ */
+export function messageLength(fields: readonly MessageField[]): { length: number; aligned: number } {
+  let offset = 0;
+  for (const f of fields) {
+    const [size, align] = fieldLayout(f);
+    offset = (offset + align - 1) & ~(align - 1);
+    offset += size;
+    offset = (offset + 1) & ~1;
+    offset += 2;
+  }
+  return { length: offset, aligned: (offset + 7) & ~7 };
 }
 
 // --- Zeilen dekodieren ------------------------------------------------------------------------------------------
@@ -483,8 +547,11 @@ export function createRowDecoder(
 export interface BoundParameter {
   field: MessageField;
   value: unknown;
-  upload?: Buffer;
+  upload?: Buffer | AsyncIterable<Uint8Array>;
 }
+
+const isAsyncIterable = (v: unknown): v is AsyncIterable<Uint8Array> =>
+  typeof v === 'object' && v !== null && typeof (v as AsyncIterable<unknown>)[Symbol.asyncIterator] === 'function';
 
 const MAX_VARCHAR = 32765;
 
@@ -523,6 +590,20 @@ const dateField = (type: number, value: unknown): BoundParameter => ({
   value,
 });
 
+/**
+ * Zahl als skalierte Ganzzahl, wenn ihre kürzeste Dezimalform (String(v), so ginge sie sonst als Text an den Server)
+ * höchstens -scale Nachkommastellen hat; sonst undefined.
+ */
+function decimalToScaled(v: number, scale: number): bigint | undefined {
+  const str = String(v);
+  if (str.includes('e')) return undefined;
+  const dot = str.indexOf('.');
+  const fraction = dot < 0 ? 0 : str.length - dot - 1;
+  if (fraction > -scale) return undefined;
+  const digits = dot < 0 ? str : str.slice(0, dot) + str.slice(dot + 1);
+  return BigInt(digits) * 10n ** BigInt(-scale - fraction);
+}
+
 /** UTC-Zone für Date-Werte bei Zeitzonentypen (src/include/firebird/TimeZones.h: fb_tzid_utc). */
 const ZONE_UTC = 64909;
 
@@ -546,6 +627,9 @@ function bindOne(c: ColumnDescriptor, v: unknown, int128: boolean, position: num
     const data = typeof v === 'string' ? Buffer.from(v, 'utf8') : Buffer.from(v.buffer, v.byteOffset, v.byteLength);
     return { field: fieldOf(c), value: 0n, upload: data };
   }
+  if (t === SqlType.blob && v instanceof BlobId) return { field: fieldOf(c), value: v.id };
+  // Datenstrom (z. B. Readable) als neuer BLOB, ohne ihn ganz im Speicher zu halten
+  if (t === SqlType.blob && isAsyncIterable(v)) return { field: fieldOf(c), value: 0n, upload: v };
   switch (typeof v) {
     case 'number': {
       if (t === SqlType.double || t === SqlType.float || t === SqlType.dFloat) return { field: fieldOf(c), value: v };
@@ -556,7 +640,12 @@ function bindOne(c: ColumnDescriptor, v: unknown, int128: boolean, position: num
         if (textual) return asText(String(v));
         return integerField(BigInt(v), 0, int128);
       }
-      // Dezimalbruch oder sehr große Zahl: als Text, damit der Server genau rundet (z. B. 1.005 → NUMERIC(9,2))
+      // Dezimalbruch, dessen kürzeste Dezimalform in die Skala passt (z. B. 12.5 → NUMERIC(18,4)): genau skaliert
+      if (isExactType(t) && c.scale < 0 && Number.isFinite(v)) {
+        const scaled = decimalToScaled(v, c.scale);
+        if (scaled !== undefined) return integerField(scaled, c.scale, int128);
+      }
+      // sonst als Text, damit der Server genau rundet (z. B. 1.005 → NUMERIC(9,2))
       if (Number.isFinite(v) && (textual || isExactType(t))) return asText(String(v));
       return { field: { type: SqlType.double, scale: 0, length: 8, charset: 0, subType: 0 }, value: v };
     }
@@ -597,13 +686,17 @@ function bindOne(c: ColumnDescriptor, v: unknown, int128: boolean, position: num
   );
 }
 
-/** Gepackte Nachricht aus gebundenen Parametern schreiben (NULL-Bitmap, dann Werte). */
-export function writeMessage(w: XdrWriter, params: readonly BoundParameter[]): void {
+/**
+ * Gepackte Nachricht aus gebundenen Parametern schreiben (NULL-Bitmap, dann Werte). `fields`: abweichende Felder
+ * (Batch: ein Format für alle Zeilen), sonst das Feld je Parameter.
+ */
+export function writeMessage(w: XdrWriter, params: readonly BoundParameter[], fields?: readonly MessageField[]): void {
   const bitmap = Buffer.alloc((params.length + 7) >> 3);
   for (let i = 0; i < params.length; i++) if (params[i].value === null) bitmap[i >> 3] |= 1 << (i & 7);
   w.fixed(bitmap);
-  for (const p of params) {
-    if (p.value !== null) writeValue(w, p.field, p.value);
+  for (let i = 0; i < params.length; i++) {
+    const p = params[i];
+    if (p.value !== null) writeValue(w, fields ? fields[i] : p.field, p.value);
   }
 }
 
@@ -621,7 +714,7 @@ function writeValue(w: XdrWriter, f: MessageField, v: unknown): void {
       return;
     case SqlType.int128: {
       const b = Buffer.allocUnsafe(16);
-      const x = v as bigint;
+      const x = BigInt(v as bigint | number);
       b.writeBigInt64BE(BigInt.asIntN(64, x >> 64n), 0);
       b.writeBigUInt64BE(BigInt.asUintN(64, x), 8);
       w.raw(b);

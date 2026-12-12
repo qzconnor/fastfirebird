@@ -148,6 +148,32 @@ export function writePutSegment(w: XdrWriter, blob: number, data: Uint8Array): v
   w.opaque(data);
 }
 
+/** Größtes BLOB-Segment (Segmentlänge ist USHORT). */
+export const BLOB_SEGMENT_MAX = 65535;
+
+/**
+ * op_batch_segments (P_SGMT): BLOB-Handle, Länge (ungenutzt), Daten als Folge aus Länge (2 Byte LE) und Segment.
+ * Der Server legt jedes Segment einzeln an (server.cpp: rem_port::put_segment) und antwortet einmal je Paket.
+ */
+export function writeBatchSegments(w: XdrWriter, blob: number, data: Uint8Array): void {
+  const segments = Math.ceil(data.length / BLOB_SEGMENT_MAX);
+  const total = data.length + 2 * segments;
+  w.int32(Op.batchSegments);
+  w.int32(blob);
+  w.int32(0);
+  w.int32(total);
+  const head = Buffer.alloc(2);
+  for (let p = 0; p < data.length; p += BLOB_SEGMENT_MAX) {
+    const n = Math.min(BLOB_SEGMENT_MAX, data.length - p);
+    head.writeUInt16LE(n, 0);
+    w.raw(head);
+    w.raw(data.subarray(p, p + n));
+  }
+  w.raw(EMPTY_PAD.subarray(0, (4 - (total & 3)) & 3));
+}
+
+const EMPTY_PAD = Buffer.alloc(4);
+
 /**
  * Antwort auf op_execute2: op_sql_response (Anzahl Nachrichten 0 oder 1, ggf. Ausgabezeile), danach op_response.
  * Schlägt die Ausführung fehl, kommt nur op_response; dann ist das Ergebnis diese Antwort. Nach der Zeile wird

@@ -6,16 +6,26 @@ import { hostname, userInfo } from 'node:os';
 import { type ClientAuthPlugin, type Credentials, createAuthPlugin, isSupportedPlugin } from '../auth/plugins.ts';
 import { chooseCrypt, DEFAULT_WIRE_CRYPT_PLUGINS, type ServerKey, SYMMETRIC_KEY } from '../crypt/cipher.ts';
 import { FirebirdError, isError, ProtocolError } from '../errors.ts';
+import { BLOB_PACKET_BYTES, SegmentReader, SegmentWriter } from './blob.ts';
 import { ConnectUserId, type Dpb } from './clumplets.ts';
 import type { RowFetcher } from './fetch.ts';
+import {
+  type BatchCompletion,
+  readBatchExecReply,
+  writeBatchCreate,
+  writeBatchExec,
+  writeBatchMsg,
+  writeBatchRegblob,
+  writeBatchRelease,
+} from './ops/batch.ts';
 import { protocolOffers, readConnectReply, writeConnect } from './ops/connect.ts';
 import { readServerKeys, writeCrypt } from './ops/crypt.ts';
 import { readAuthReply, writeAttach, writeContAuth, writeInfoDatabase, writeRelease } from './ops/database.ts';
 import { type Response, readResponse } from './ops/response.ts';
 import {
-  collectSegments,
   Execute2Parser,
   type ExecuteRequest,
+  writeBatchSegments,
   writeCreateBlob,
   writeExecute,
   writeFetch,
@@ -25,7 +35,6 @@ import {
   writeObjectOp,
   writeOpenBlob,
   writePrepare,
-  writePutSegment,
   writeStartTransaction,
 } from './ops/statement.ts';
 import {
@@ -37,6 +46,7 @@ import {
   CNCT_user,
   CNCT_user_verification,
   DSQL_drop,
+  fb_cancel_raise,
   INVALID_OBJECT,
   isc_dpb_auth_plugin_list,
   isc_dpb_auth_plugin_name,
@@ -74,8 +84,6 @@ const EMPTY = Buffer.alloc(0);
 
 /** Angeforderte Bytes je op_get_segment (Pufferlänge ist USHORT, server.cpp: get_segment). */
 const BLOB_SEGMENT_REQUEST = 65535;
-/** Größtes Segment beim Schreiben (Segmentlänge ist USHORT). */
-const BLOB_SEGMENT_MAX = 65535;
 
 export interface WireConnectOptions {
   host: string;
@@ -366,6 +374,17 @@ export class WireConnection {
     this.socket.end(w.toBuffer());
   }
 
+  /**
+   * op_cancel ohne Antwort (interface.cpp: Attachment::cancelOperation). Geht sofort hinaus, auch während auf eine
+   * Antwort gewartet wird; der Server bearbeitet es asynchron, wenn es am Anfang eines Netzwerkpakets steht
+   * (server.cpp: asyncReceive), sonst in der Reihe.
+   */
+  cancel(kind = fb_cancel_raise): void {
+    if (this.socket.closed) return;
+    const w = new XdrWriter(8).int32(Op.cancel).int32(kind);
+    this.socket.send(w.toBuffer());
+  }
+
   /** Verbindung sofort schließen (z. B. nach Fehlern). */
   close(): void {
     this.socket.close();
@@ -496,44 +515,123 @@ export class WireConnection {
     return this.socket.receive(parse);
   }
 
+  // --- Batch (Protokoll ≥ 16) -------------------------------------------------------------------------------
+
+  /**
+   * Ein Teil eines Batches: beim ersten Teil op_batch_create und op_batch_regblob (BLOBs: vorhandene ID, ID im
+   * Batch), dann op_batch_msg und op_batch_exec, alles in einem Schreibvorgang. Fehler von create, regblob und msg
+   * werden geworfen; das Ergebnis von op_batch_exec (op_batch_cs oder op_response) geht ungeprüft zurück.
+   */
+  async batchExecute(
+    statement: number,
+    transaction: number,
+    create: { blr: Uint8Array; messageLength: number; pb: Uint8Array; blobs: Array<[bigint, bigint]> } | undefined,
+    count: number,
+    writeMessages: (w: XdrWriter) => void,
+  ): Promise<BatchCompletion | Response> {
+    let before = 1;
+    this.send((w) => {
+      if (create) {
+        writeBatchCreate(w, statement, create.blr, create.messageLength, create.pb);
+        for (const [existing, id] of create.blobs) writeBatchRegblob(w, statement, existing, id);
+        before += 1 + create.blobs.length;
+      }
+      writeBatchMsg(w, statement, count, writeMessages);
+      writeBatchExec(w, statement, transaction);
+    });
+    const preceding = this.receiveInOrder(before);
+    const exec = this.socket.receive(readBatchExecReply);
+    const [responses, reply] = await Promise.all([preceding, exec]);
+    for (const r of responses) if (isError(r.status)) throw new FirebirdError(r.status);
+    return reply;
+  }
+
+  /** op_batch_rls; mit ptype_lazy_send ohne Warten (Antwort zurückgestellt wie bei op_free_statement). */
+  async batchRelease(statement: number): Promise<void> {
+    this.send((w) => writeBatchRelease(w, statement));
+    if (this.packetType === PTYPE_LAZY_SEND) {
+      this.socket.receive(readResponse).catch(() => {});
+      return;
+    }
+    await this.receiveOk();
+  }
+
   // --- BLOBs ------------------------------------------------------------------------------------------------
 
-  /** BLOB vollständig lesen (op_open_blob2, op_get_segment bis zum Ende, op_close_blob). */
-  async readBlob(transaction: number, id: bigint): Promise<Buffer> {
+  /** op_open_blob2: BLOB zum Lesen öffnen; liefert das Handle. */
+  async openBlob(transaction: number, id: bigint): Promise<number> {
     this.send((w) => writeOpenBlob(w, transaction, id));
-    const blob = (await this.receiveOk()).object;
+    return (await this.receiveOk()).object;
+  }
+
+  /** `count` op_get_segment in einem Schreibvorgang; die Leser sind sofort angemeldet (Antworten ungeprüft). */
+  requestSegments(blob: number, count: number): Promise<Response>[] {
+    this.send((w) => {
+      for (let i = 0; i < count; i++) writeGetSegment(w, blob, BLOB_SEGMENT_REQUEST);
+    });
+    return Array.from({ length: count }, () => this.socket.receive(readResponse));
+  }
+
+  /** op_close_blob, mit `cancel` op_cancel_blob (verwirft einen neuen BLOB). */
+  async closeBlob(blob: number, cancel = false): Promise<void> {
+    this.send((w) => writeObjectOp(w, cancel ? Op.cancelBlob : Op.closeBlob, blob));
+    await this.receiveOk();
+  }
+
+  /** op_create_blob2: neuen BLOB anlegen; liefert Handle und ID. */
+  async createBlob(transaction: number): Promise<{ handle: number; id: bigint }> {
+    this.send((w) => writeCreateBlob(w, transaction));
+    const r = await this.receiveOk();
+    return { handle: r.object, id: r.blobId };
+  }
+
+  /** Daten als op_batch_segments-Pakete (je höchstens BLOB_PACKET_BYTES) senden; liefert die Antworten ungeprüft. */
+  putSegments(blob: number, data: Uint8Array): Promise<Response[]> {
+    let packets = 0;
+    this.send((w) => {
+      for (let p = 0; p < data.length; p += BLOB_PACKET_BYTES) {
+        writeBatchSegments(w, blob, data.subarray(p, Math.min(p + BLOB_PACKET_BYTES, data.length)));
+        packets++;
+      }
+    });
+    return this.receiveInOrder(packets);
+  }
+
+  /** BLOB vollständig lesen (mit Vorausabruf, siehe SegmentReader). */
+  async readBlob(transaction: number, id: bigint): Promise<Buffer> {
+    const blob = await this.openBlob(transaction, id);
+    const reader = new SegmentReader((n) => this.requestSegments(blob, n));
     const chunks: Buffer[] = [];
     let total = 0;
     try {
-      for (;;) {
-        this.send((w) => writeGetSegment(w, blob, BLOB_SEGMENT_REQUEST));
-        const r = await this.receiveOk();
-        total += collectSegments(r.data, chunks);
-        if (r.object === 2) break;
+      for (let next = await reader.next(); next; next = await reader.next()) {
+        for (const c of next) {
+          chunks.push(c);
+          total += c.length;
+        }
       }
     } finally {
-      this.send((w) => writeObjectOp(w, Op.closeBlob, blob));
-      await this.receiveOk();
+      await reader.drain();
+      await this.closeBlob(blob);
     }
     return chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, total);
   }
 
-  /** Neuen BLOB mit Inhalt anlegen (op_create_blob2, op_put_segment, op_close_blob); liefert die BLOB-ID. */
-  async writeBlob(transaction: number, data: Uint8Array): Promise<bigint> {
-    this.send((w) => writeCreateBlob(w, transaction));
-    const created = await this.receiveOk();
-    const blob = created.object;
-    let pending = 0;
-    this.send((w) => {
-      for (let p = 0; p < data.length; p += BLOB_SEGMENT_MAX) {
-        writePutSegment(w, blob, data.subarray(p, Math.min(p + BLOB_SEGMENT_MAX, data.length)));
-        pending++;
-      }
-      writeObjectOp(w, Op.closeBlob, blob);
-      pending++;
-    });
-    await this.receiveAll(pending);
-    return created.blobId;
+  /** Neuen BLOB mit Inhalt anlegen; liefert die BLOB-ID. */
+  async writeBlob(transaction: number, data: Uint8Array | AsyncIterable<Uint8Array>): Promise<bigint> {
+    const { handle, id } = await this.createBlob(transaction);
+    const writer = new SegmentWriter((d) => this.putSegments(handle, d));
+    try {
+      if (data instanceof Uint8Array) await writer.write(data);
+      else for await (const chunk of data) await writer.write(chunk);
+      await writer.finish();
+    } catch (e) {
+      await writer.abandon();
+      await this.closeBlob(handle, true).catch(() => {});
+      throw e;
+    }
+    await this.closeBlob(handle);
+    return id;
   }
 
   /** Nächste Antwort lesen; Fehler im Statusvektor werfen. */
@@ -541,13 +639,6 @@ export class WireConnection {
     const r = await this.socket.receive(readResponse);
     if (isError(r.status)) throw new FirebirdError(r.status);
     return r;
-  }
-
-  /** `count` Antworten lesen; den ersten Fehler erst danach werfen. */
-  private async receiveAll(count: number): Promise<Response[]> {
-    const out = await this.receiveInOrder(count);
-    for (const r of out) if (isError(r.status)) throw new FirebirdError(r.status);
-    return out;
   }
 
   /**

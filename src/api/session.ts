@@ -15,10 +15,22 @@ export class Session {
   readonly codegen: boolean;
   /** Vorbereitete Anweisungen für query() und openCursor() (Größe 0: aus). */
   readonly statements: StatementCache<Statement>;
+  /** Zeitgrenze je Ausführung in ms (ConnectOptions.statementTimeout); 0 = keine. */
+  readonly statementTimeout: number;
   private queue: Promise<unknown> = Promise.resolve();
+  /** Laufende bzw. wartende Operationen (run) und offene Cursor. */
+  private active = 0;
 
-  constructor(wire: WireConnection, charset: string, values: Partial<ValueOptions> | undefined, codegen = true, statementCache = 0) {
+  constructor(
+    wire: WireConnection,
+    charset: string,
+    values: Partial<ValueOptions> | undefined,
+    codegen = true,
+    statementCache = 0,
+    statementTimeout = 0,
+  ) {
     this.wire = wire;
+    this.statementTimeout = statementTimeout;
     this.charset = charsetByName(charset) ?? charsetById(CS_UTF8);
     this.values = { ...DEFAULT_VALUE_OPTIONS, ...values };
     this.codegen = codegen;
@@ -39,8 +51,31 @@ export class Session {
    * anderen; gleichzeitige Aufrufe würden sonst Pakete und Antworten mischen.
    */
   run<T>(fn: (wire: WireConnection) => Promise<T>): Promise<T> {
-    const result = this.queue.then(() => fn(this.wire));
+    this.active++;
+    const result = this.queue.then(() => fn(this.wire)).finally(() => this.active--);
     this.queue = result.catch(() => {});
     return result;
+  }
+
+  /** @internal Offener Cursor zählt als laufende Operation (Vorausabruf). */
+  hold(): () => void {
+    this.active++;
+    let released = false;
+    return () => {
+      if (!released) {
+        released = true;
+        this.active--;
+      }
+    };
+  }
+
+  /**
+   * Laufende Operation abbrechen (op_cancel, fb_cancel_raise); der Server beendet sie mit isc_cancelled. Ohne
+   * laufende Operation geschieht nichts, damit kein Abbruch für eine spätere Anweisung liegen bleibt.
+   */
+  cancel(): boolean {
+    if (this.active === 0 || this.wire.closed) return false;
+    this.wire.cancel();
+    return true;
   }
 }

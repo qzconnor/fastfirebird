@@ -6,7 +6,7 @@ import { Dpb } from '../wire/clumplets.ts';
 import { WireConnection, type WireCryptMode } from '../wire/connection.ts';
 import { continuationItems, DescriptionBuilder, PREPARE_INFO_ITEMS } from '../wire/describe.ts';
 import { parseInfo, parseStringList } from '../wire/info.ts';
-import type { ValueOptions } from '../wire/message.ts';
+import { BlobId, type ValueOptions } from '../wire/message.ts';
 import {
   DSQL_drop,
   isc_dpb_client_version,
@@ -24,6 +24,8 @@ import {
   isc_info_firebird_version,
   Op,
 } from '../wire/protocol.ts';
+import type { BatchOptions, BatchResult } from './batch.ts';
+import { BlobReader, BlobWriter } from './blob.ts';
 import { Session } from './session.ts';
 import {
   type ColumnarResult,
@@ -83,6 +85,8 @@ export interface ConnectOptions {
    * Treiber den Cache selbst.
    */
   statementCache?: number;
+  /** Zeitgrenze je Ausführung in ms (ab Firebird 4), überschreibbar mit ExecuteOptions.timeout; Standard 0 = keine. */
+  statementTimeout?: number;
 }
 
 export interface CreateDatabaseOptions extends ConnectOptions {
@@ -135,7 +139,9 @@ async function open(o: ConnectOptions, op: typeof Op.attach | typeof Op.create, 
     const dpb = baseDpb(o, user);
     extend?.(dpb);
     await wire.attach(op, dpb);
-    return new Attachment(new Session(wire, o.charset ?? 'UTF8', o.values, o.codegen ?? true, o.statementCache ?? 0));
+    return new Attachment(
+      new Session(wire, o.charset ?? 'UTF8', o.values, o.codegen ?? true, o.statementCache ?? 0, o.statementTimeout ?? 0),
+    );
   } catch (e) {
     wire.close();
     throw e;
@@ -255,6 +261,18 @@ export class Attachment {
     return this.withStatement(sql, options, (st, tx) => st.execute<R>(tx, params, options));
   }
 
+  /**
+   * Anweisung vorbereiten und für alle Parameterzeilen ausführen (siehe Statement.executeBatch); ohne
+   * options.transaction in einer eigenen Transaktion, die bei Erfolg festgeschrieben wird.
+   */
+  executeBatch(
+    sql: string,
+    rows: readonly (readonly unknown[])[],
+    options: BatchOptions & { transaction?: Transaction } = {},
+  ): Promise<BatchResult> {
+    return this.withStatement(sql, options, (st, tx) => st.executeBatch(tx, rows, options));
+  }
+
   /** Wie query(), aber alle Zeilen spaltenweise in Typed Arrays (siehe Statement.executeColumnar). */
   queryColumnar(sql: string, params: readonly unknown[] = [], options: QueryOptions = {}): Promise<ColumnarResult> {
     return this.withStatement(sql, options, (st, tx) => st.executeColumnar(tx, params, options));
@@ -284,6 +302,43 @@ export class Attachment {
     options: ReaderOptions & { transaction?: Transaction } = {},
   ): Promise<RowReader> {
     return this.openWith(sql, options, (st, tx) => st.openReader(tx, params, options));
+  }
+
+  /**
+   * Laufende Operation dieser Verbindung abbrechen (op_cancel); sie endet mit FirebirdError, symbol 'cancelled'.
+   * Liefert false, wenn gerade nichts läuft. Für einzelne Aufrufe siehe ExecuteOptions.signal.
+   */
+  cancelOperation(): boolean {
+    return this.session.cancel();
+  }
+
+  /**
+   * BLOB als Datenstrom öffnen (BlobId aus einer Abfrage mit values.blob = 'id'). Die Transaktion muss bis zum
+   * Ende des Lesens offen bleiben.
+   */
+  async openBlob(transaction: Transaction, blob: BlobId | bigint): Promise<BlobReader> {
+    transaction.check();
+    const id = blob instanceof BlobId ? blob.id : blob;
+    const handle = await this.session.run((wire) => wire.openBlob(transaction.handle, id));
+    return new BlobReader(this.session, handle);
+  }
+
+  /** BLOB vollständig lesen. */
+  async readBlob(transaction: Transaction, blob: BlobId | bigint): Promise<Buffer> {
+    transaction.check();
+    const id = blob instanceof BlobId ? blob.id : blob;
+    return this.session.run((wire) => wire.readBlob(transaction.handle, id));
+  }
+
+  /**
+   * Neuen BLOB anlegen und stückweise schreiben (BlobWriter). Die ID aus close() ist in derselben Transaktion als
+   * Parameter für eine BLOB-Spalte verwendbar. Für Inhalte, die schon im Speicher liegen, reicht ein Buffer als
+   * Parameter; ein Readable bzw. AsyncIterable als Parameter wird ebenfalls gestreamt.
+   */
+  async createBlob(transaction: Transaction): Promise<BlobWriter> {
+    transaction.check();
+    const { handle, id } = await this.session.run((wire) => wire.createBlob(transaction.handle));
+    return new BlobWriter(this.session, handle, id);
   }
 
   /**

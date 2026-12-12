@@ -9,12 +9,16 @@ import type { WireConnection } from '../wire/connection.ts';
 import { createDecoder, type RowDecoder, usesLocalDates } from '../wire/decoder.ts';
 import type { ColumnDescriptor, StatementDescription } from '../wire/describe.ts';
 import { ArrayStore, type FetcherOptions, RowFetcher, type RowStore } from '../wire/fetch.ts';
-import { BlobId, type BoundParameter, bindParameters, buildBlr, type ValueOptions, writeMessage } from '../wire/message.ts';
+import { BlobId, type BoundParameter, bindParameters, buildBlr, messageLength, type ValueOptions, writeMessage } from '../wire/message.ts';
 import type { Response } from '../wire/ops/response.ts';
 import { writeFreeStatement, writeInfoSql } from '../wire/ops/statement.ts';
 import {
+  BATCH_BUFFER_LIMIT,
+  BATCH_EXECUTE_FAILED,
+  BATCH_SUCCESS_NO_INFO,
   DSQL_close,
   DSQL_drop,
+  isc_arg_gds,
   isc_info_end,
   isc_info_req_delete_count,
   isc_info_req_insert_count,
@@ -25,6 +29,7 @@ import {
   StatementType,
 } from '../wire/protocol.ts';
 import { type RawBatch, RawStore } from '../wire/raw.ts';
+import { BatchError, type BatchOptions, type BatchResult, batchParameters, bindBatch } from './batch.ts';
 import { RowView } from './row-view.ts';
 import type { Session } from './session.ts';
 import type { Transaction } from './transaction.ts';
@@ -93,8 +98,16 @@ export interface ExecuteOptions {
   fetchSize?: number;
   /** Abweichende Darstellung der Werte für diesen Aufruf. */
   values?: Partial<ValueOptions>;
-  /** Zeitgrenze in ms (ab Firebird 4); 0 = keine. */
+  /**
+   * Zeitgrenze der Ausführung in ms (ab Firebird 4); der Server bricht danach mit isc_req_stmt_timeout ab.
+   * Standard: ConnectOptions.statementTimeout; 0 = keine.
+   */
   timeout?: number;
+  /**
+   * Abbruch von außen: beim Signal schickt der Treiber op_cancel, der Server beendet die Anweisung mit isc_cancelled
+   * (FirebirdError, symbol 'cancelled'). Bei Cursorn gilt das Signal bis zum Schließen.
+   */
+  signal?: AbortSignal;
 }
 
 export interface CursorOptions extends ExecuteOptions {
@@ -120,7 +133,9 @@ export interface QueryResult<R = Record<string, unknown>> {
 }
 
 const DEFAULT_FETCH_SIZE = 400;
+const NO_WATCH: Disposable = { [Symbol.dispose]: () => {} };
 const CURSOR_CLOSE_ERROR = gdsCode('dsql_cursor_close_err');
+const CANCELLED = gdsCode('cancelled') ?? 335544794;
 const RECORDS_ITEMS = Buffer.from([isc_info_sql_records, isc_info_end]);
 
 export function typeName(c: ColumnDescriptor): string {
@@ -260,10 +275,11 @@ export class Statement {
     transaction.check();
     const store = new ArrayStore(this.decoder(options));
     const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
+    using _ = this.watch(options.signal);
     const result = await this.session.run(async (wire) => {
       const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered: Number.POSITIVE_INFINITY });
       const rows = run.fetcher ? await run.fetcher.all() : (run.first ?? []);
-      if (this.blobColumns.length) await this.resolveRows(rows, options, (id) => wire.readBlob(transaction.handle, id));
+      if (this.resolvesBlobs(options)) await this.resolveRows(rows, options, (id) => wire.readBlob(transaction.handle, id));
       return { rows, rowsAffected: run.rowsAffected };
     });
     return { columns: this.columns as ColumnInfo[], rows: result.rows as R[], rowsAffected: result.rowsAffected };
@@ -279,10 +295,11 @@ export class Statement {
     const values = this.valueOptions(options);
     const store = new ColumnStore(this.description.outputs, values, this.session.charset);
     const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
+    using _ = this.watch(options.signal);
     const data = await this.session.run(async (wire) => {
       const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered: Number.POSITIVE_INFINITY });
       const result = run.fetcher ? await run.fetcher.all() : (run.first ?? store.take());
-      for (const i of this.blobColumns) {
+      for (const i of this.resolvesBlobs(options) ? this.blobColumns : []) {
         const vector = result.vectors[i] as ValueVector;
         for (let row = 0; row < vector.length; row++) {
           const v = vector.values[row];
@@ -308,7 +325,7 @@ export class Statement {
     this.check();
     transaction.check();
     const store = new ArrayStore(this.decoder(options));
-    const resolve = this.blobColumns.length
+    const resolve = this.resolvesBlobs(options)
       ? (rows: unknown[]) => this.session.run((w) => this.resolveRows(rows, options, (id) => w.readBlob(transaction.handle, id)))
       : undefined;
     return this.open(
@@ -330,7 +347,7 @@ export class Statement {
     const values = this.valueOptions(options);
     if (usesLocalDates({ columns: this.description.outputs, values: { ...values, dateTime: 'date' } })) checkLocalTimeZone();
     const view = new RowView(this.columns, this.description.outputs, values, this.session.charset);
-    const resolve = this.blobColumns.length
+    const resolve = this.resolvesBlobs(options)
       ? (batch: RawBatch) => this.session.run((w) => this.resolveRaw(batch, (id) => w.readBlob(transaction.handle, id)))
       : undefined;
     const store = new RawStore(this.description.outputs);
@@ -341,6 +358,98 @@ export class Statement {
       store,
       (run, onClose) => new RowReader(this.columns as ColumnInfo[], run, resolve, onClose, view),
     );
+  }
+
+  /**
+   * Anweisung für viele Parameterzeilen ausführen (INSERT, UPDATE, DELETE, EXECUTE PROCEDURE ohne Ausgabe). Ab
+   * Firebird 4 (Protokoll 16) über die Batch-API: alle Zeilen in einem Format, wenige Roundtrips, Ergebnis je Zeile.
+   * Darunter (Firebird 3) Zeile für Zeile mit demselben Ergebnis. Ohne continueOnError wirft eine gescheiterte Zeile
+   * BatchError (Zeilen davor sind ausgeführt).
+   */
+  async executeBatch(transaction: Transaction, rows: readonly (readonly unknown[])[], options: BatchOptions = {}): Promise<BatchResult> {
+    this.check();
+    transaction.check();
+    if (this.hasCursor || this.description.outputs.length > 0)
+      throw new Error('executeBatch: Anweisungen mit Ergebnis (SELECT, RETURNING) sind im Batch nicht möglich');
+    const result: BatchResult = { rowCount: 0, rowsAffected: [], errors: [] };
+    if (rows.length > 0) {
+      if (this.session.wire.protocolVersion < 16) await this.executeRows(transaction, rows, options, result);
+      else await this.session.run((wire) => this.runBatch(wire, transaction, rows, options, result));
+    }
+    if (result.errors.length > 0 && !options.continueOnError) throw new BatchError(result.errors[0], result);
+    return result;
+  }
+
+  private async runBatch(
+    wire: WireConnection,
+    transaction: Transaction,
+    rows: readonly (readonly unknown[])[],
+    options: BatchOptions,
+    result: BatchResult,
+  ): Promise<void> {
+    const { fields, rows: bound } = bindBatch(this.description.inputs, rows, this.session.supportsInt128);
+    const { length, aligned } = messageLength(fields);
+    const hasBlobs = fields.some((f) => f.type === SqlType.blob);
+    // BLOBs: neue anlegen, alle unter einer laufenden Nummer im Batch anmelden (BLOB_ID_USER)
+    const blobs: Array<[bigint, bigint]> = [];
+    if (hasBlobs) {
+      let next = 1n;
+      for (const row of bound) {
+        for (const p of row) {
+          if (p.field.type !== SqlType.blob || p.value === null) continue;
+          const existing = p.upload ? await wire.writeBlob(transaction.handle, p.upload) : (p.value as bigint);
+          p.upload = undefined;
+          blobs.push([existing, next]);
+          p.value = next++;
+        }
+      }
+    }
+    // Der Server puffert die Nachrichten eines op_batch_exec (Standard 16 MiB); größere Batches in Teilen
+    const perExec = Math.max(1, Math.floor((BATCH_BUFFER_LIMIT * 0.9) / aligned));
+    const create = { blr: buildBlr(fields), messageLength: length, pb: batchParameters(options, hasBlobs), blobs };
+    try {
+      for (let start = 0; start < bound.length; start += perExec) {
+        const end = Math.min(bound.length, start + perExec);
+        const reply = await wire.batchExecute(this.handle, transaction.handle, start === 0 ? create : undefined, end - start, (w) => {
+          for (let i = start; i < end; i++) writeMessage(w, bound[i], fields);
+        });
+        if (!('records' in reply)) throw new FirebirdError(reply.status);
+        result.rowCount += reply.records;
+        for (let i = 0; i < reply.records; i++)
+          result.rowsAffected.push(i < reply.updates.length ? reply.updates[i] : BATCH_SUCCESS_NO_INFO);
+        for (const e of reply.errors) {
+          result.errors.push({ index: start + e.index, error: e.status ? new FirebirdError(e.status) : undefined });
+          if (e.index < reply.updates.length) result.rowsAffected[start + e.index] = BATCH_EXECUTE_FAILED;
+        }
+        if (reply.errors.length > 0 && !options.continueOnError) break;
+      }
+    } finally {
+      await wire.batchRelease(this.handle).catch(() => {});
+    }
+  }
+
+  /** Ohne Batch-API (Firebird 3): Zeile für Zeile, Ergebnis wie beim Batch. */
+  private async executeRows(
+    transaction: Transaction,
+    rows: readonly (readonly unknown[])[],
+    options: BatchOptions,
+    result: BatchResult,
+  ): Promise<void> {
+    for (let i = 0; i < rows.length; i++) {
+      try {
+        const { rowsAffected } = await this.execute(transaction, rows[i]);
+        result.rowsAffected.push(rowsAffected ?? BATCH_SUCCESS_NO_INFO);
+      } catch (e) {
+        if (!(e instanceof FirebirdError)) throw e;
+        result.rowsAffected.push(BATCH_EXECUTE_FAILED);
+        result.errors.push({ index: i, error: e });
+        if (!options.continueOnError) {
+          result.rowCount = i + 1;
+          return;
+        }
+      }
+    }
+    result.rowCount = rows.length;
   }
 
   /** Anweisung auf dem Server freigeben (ein offener Cursor wird geschlossen). */
@@ -371,14 +480,43 @@ export class Statement {
   ): Promise<C> {
     const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
     const maxBuffered = options.maxBuffered ?? 2 * fetchSize;
-    const cursor: C = await this.session.run(async (wire) => {
-      const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered });
-      return create(run, () => {
-        if (this.activeCursor === cursor) this.activeCursor = undefined;
+    // Offener Cursor zählt als laufende Operation (Abbruch während des Vorausabrufs); Signal gilt bis zum Schließen
+    let cursor: C | undefined;
+    const watch = this.watch(options.signal, () => cursor?.abort());
+    const release = this.session.hold();
+    try {
+      cursor = await this.session.run(async (wire) => {
+        const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered });
+        return create(run, () => {
+          if (this.activeCursor === cursor) this.activeCursor = undefined;
+          release();
+          watch[Symbol.dispose]();
+        });
       });
-    });
+    } catch (e) {
+      release();
+      watch[Symbol.dispose]();
+      throw e;
+    }
     this.activeCursor = cursor;
     return cursor;
+  }
+
+  /** BLOB-Inhalte nach dem Fetch laden (nicht mit values.blob = 'id')? */
+  private resolvesBlobs(options: ExecuteOptions): boolean {
+    return this.blobColumns.length > 0 && this.valueOptions(options).blob !== 'id';
+  }
+
+  /** AbortSignal beobachten: beim Abbruch op_cancel (und `also`); Abmelden mit dispose. */
+  private watch(signal: AbortSignal | undefined, also?: () => void): Disposable {
+    if (!signal) return NO_WATCH;
+    signal.throwIfAborted();
+    const onAbort = () => {
+      this.session.cancel();
+      also?.();
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    return { [Symbol.dispose]: () => signal.removeEventListener('abort', onAbort) };
   }
 
   private valueOptions(options: ExecuteOptions): ValueOptions {
@@ -424,6 +562,8 @@ export class Statement {
       (this.description.type === StatementType.insert ||
         this.description.type === StatementType.update ||
         this.description.type === StatementType.delete);
+    const timeout = options.timeout ?? this.session.statementTimeout;
+    if (timeout > 0 && wire.protocolVersion < 16) throw new Error('Zeitgrenzen für Anweisungen gibt es erst ab Firebird 4');
     const closeFirst = this.cursorOpen;
     const fetcher = this.hasCursor ? new RowFetcher(wire, this.handle, this.outBlr, store, fetchOptions) : undefined;
     const result = await wire.execute(
@@ -433,7 +573,7 @@ export class Statement {
         inBlr: buildBlr(bound.map((b) => b.field)),
         writeInput: bound.length ? (w) => writeMessage(w, bound) : undefined,
         outBlr: singleton ? this.outBlr : undefined,
-        timeout: options.timeout ?? 0,
+        timeout,
         cursorFlags: 0,
       },
       {
@@ -511,6 +651,7 @@ abstract class BlockCursor<B> {
   private readonly resolve: ((block: B) => Promise<void>) | undefined;
   private readonly hooks: Array<(failed: boolean) => void | Promise<void>> = [];
   private closing: Promise<void> | undefined;
+  private aborted = false;
 
   constructor(columns: readonly ColumnInfo[], run: CursorRun<B>, resolve: ((block: B) => Promise<void>) | undefined, onClose: () => void) {
     this.columns = columns;
@@ -531,11 +672,20 @@ abstract class BlockCursor<B> {
     return this.finish(false);
   }
 
+  /**
+   * @internal Abbruch (AbortSignal): der nächste Lesezugriff endet mit isc_cancelled, auch wenn der Server gerade
+   * keinen Fetch bearbeitet hat und op_cancel deshalb ins Leere ging.
+   */
+  abort(): void {
+    this.aborted = true;
+  }
+
   /** Nächster Block (alle bereits empfangenen Zeilen, mindestens eine); undefined am Ende, dann geschlossen. */
   protected async nextBlock(): Promise<B | undefined> {
     if (this.closing) return undefined;
     let block: B | undefined;
     try {
+      if (this.aborted) throw new FirebirdError([{ type: isc_arg_gds, value: CANCELLED }]);
       if (this.fetcher) {
         block = await this.fetcher.take();
       } else {
@@ -676,7 +826,7 @@ export class RowReader extends BlockCursor<RawBatch> implements AsyncIterable<Ro
   }
 }
 
-async function uploadBlobs(bound: BoundParameter[], write: (data: Buffer) => Promise<bigint>): Promise<void> {
+async function uploadBlobs(bound: BoundParameter[], write: (data: Buffer | AsyncIterable<Uint8Array>) => Promise<bigint>): Promise<void> {
   for (const b of bound) if (b.upload) b.value = await write(b.upload);
 }
 
