@@ -1,11 +1,21 @@
-// Der eigene Treiber. Stand M4: B1 (Verbindung), B2 (vorbereitete Anweisung), B3/B4 in den Modi cursor
+// Der eigene Treiber. Stand M5: B1 (Verbindung), B2 (vorbereitete Anweisung), B3/B4 in den Modi cursor
 // (Attachment.openReader mit typisierten Gettern je Spalte, wie FbDataReader in bench/dotnet), arrays und objects,
-// B8 (B3 mit Arc4) und B8c (B3 mit ChaCha64). Batch, Streams und Pool folgen mit M5 und M6 (HANDOVER.md).
+// B5 (Batch-API), B6 (BLOB als Strom), B8 (B3 mit Arc4) und B8c (B3 mit ChaCha64). Der Pool (B7) folgt mit M6.
 // Verbindung wie das .NET-Gegenstück: B1–B7 unverschlüsselt (WireCrypt=Disabled), B8 nur Arc4 (Required).
 
-import { type Attachment, type ConnectOptions, connect, type RowView, type TransactionOptions, VERSION } from '../../../src/index.ts';
+import { crc32 } from 'node:zlib';
+import {
+  type Attachment,
+  type BlobId,
+  type ConnectOptions,
+  connect,
+  type RowView,
+  type TransactionOptions,
+  VERSION,
+} from '../../../src/index.ts';
 import { ColumnHasher, checksumOf } from '../checksum.ts';
-import { type Column, columns, dataOf, expectedWire, type Mode, param, type ScenarioId, server, sql } from '../config.ts';
+import { blobBytes, type Column, columns, dataOf, expectedWire, type Mode, param, type ScenarioId, server, sql, text } from '../config.ts';
+import { swap32 } from './node-firebird.ts';
 import { type Driver, type ScenarioImpl, WIRE_SQL, type WireInfo } from './types.ts';
 
 function options(id: ScenarioId): ConnectOptions {
@@ -23,6 +33,8 @@ function options(id: ScenarioId): ConnectOptions {
 
 /** Wie bench/dotnet Config.Tx("read"): READ COMMITTED, RECORD_VERSION, nur lesen, warten. */
 const READ: TransactionOptions = { isolation: 'read-committed', readOnly: true, wait: true };
+/** Wie bench/dotnet Config.Tx("write"): SNAPSHOT, lesen und schreiben, warten. */
+const WRITE: TransactionOptions = { isolation: 'snapshot', readOnly: false, wait: true };
 
 async function wire(att: Attachment): Promise<WireInfo> {
   const { rows } = await att.query(WIRE_SQL);
@@ -99,6 +111,9 @@ export const driver: Driver = {
     B3: ['cursor', 'arrays', 'objects'],
     B4: ['cursor', 'arrays'],
     B8: ['cursor'],
+    B5: ['batch'],
+    B6w: ['stream'],
+    B6r: ['stream'],
     B8c: ['cursor'],
   },
   create(id: ScenarioId, mode: Mode): ScenarioImpl | { unsupported: string } {
@@ -161,8 +176,114 @@ export const driver: Driver = {
       case 'B8c':
         return readScenario(id, mode);
 
+      case 'B5':
+        return batchScenario();
+
+      case 'B6w':
+      case 'B6r':
+        return blobScenario(id);
+
       default:
-        return { unsupported: 'folgt mit späteren Meilensteinen (Stand M4)' };
+        return { unsupported: 'folgt mit späteren Meilensteinen (Stand M5)' };
     }
   },
 };
+
+/**
+ * B6w: 100 MiB als Buffer-Parameter einfügen (wie FbDbType.Binary in bench/dotnet; der Treiber schreibt ihn per
+ * op_batch_segments mit begrenztem Fenster). B6r: BLOB-ID holen und als Strom lesen, CRC-32 je Stück (wie
+ * GetStream + Read in Stücken).
+ */
+function blobScenario(id: 'B6w' | 'B6r'): ScenarioImpl {
+  const data = blobBytes(param('B6', 'bytes'));
+  const expected = crc32(data);
+  let att: Attachment;
+  const insert = async () => {
+    const tx = await att.startTransaction(WRITE);
+    await att.query(sql('B6', 'insertSql'), [data], { transaction: tx });
+    await tx.commit();
+  };
+  const recreate = async () => {
+    await att.query(text('B6', 'recreateSql'));
+  };
+  const impl: ScenarioImpl = {
+    async setup() {
+      att = await connect(options(id));
+      if (id === 'B6r') {
+        await recreate();
+        await insert();
+      }
+      return wire(att);
+    },
+    async run() {
+      if (id === 'B6w') {
+        await insert();
+        return undefined;
+      }
+      const tx = await att.startTransaction(READ);
+      const { rows } = await att.query<unknown[]>(sql('B6', 'selectSql'), [], {
+        transaction: tx,
+        rowMode: 'arrays',
+        values: { blob: 'id' },
+      });
+      let crc = 0;
+      let len = 0;
+      for await (const chunk of await att.openBlob(tx, rows[0][0] as BlobId)) {
+        crc = crc32(chunk, crc);
+        len += chunk.length;
+      }
+      await tx.commit();
+      if (crc !== expected) impl.note = `CRC ${crc.toString(16)} statt ${expected.toString(16)}`;
+      return checksumOf(len, crc);
+    },
+    async teardown() {
+      await att.detach();
+    },
+  };
+  if (id === 'B6w') {
+    impl.before = recreate;
+    impl.after = async () => {
+      const { rows } = await att.query<unknown[]>(text('B6', 'verifySql'), [], { rowMode: 'arrays' });
+      const [len, crc] = rows[0] as [number, number];
+      return checksumOf(Number(len), swap32(Number(crc)));
+    };
+  }
+  return impl;
+}
+
+/** B5: Zeilen vorab lesen, dann einmal vorbereitet blockweise über die Batch-API einfügen (wie FbBatchCommand). */
+function batchScenario(): ScenarioImpl {
+  const batchRows = param('B5', 'batchRows');
+  let att: Attachment;
+  let rows: unknown[][] = [];
+  return {
+    async setup() {
+      att = await connect(options('B5'));
+      const tx = await att.startTransaction(READ);
+      rows = (await att.query<unknown[]>(sql('B5', 'sourceSql'), [], { transaction: tx, rowMode: 'arrays' })).rows;
+      await tx.commit();
+      return wire(att);
+    },
+    async before() {
+      await att.query(text('B5', 'recreateSql'));
+    },
+    async run() {
+      const tx = await att.startTransaction(WRITE);
+      const st = await att.prepare(tx, text('B5', 'insertSql'));
+      for (let start = 0; start < rows.length; start += batchRows) {
+        await st.executeBatch(tx, rows.slice(start, start + batchRows));
+      }
+      await st.close();
+      await tx.commit();
+      return undefined;
+    },
+    async after() {
+      const { rows: m } = await att.query<unknown[]>(text('B5', 'verifySql'), [], { rowMode: 'arrays' });
+      const { rows: t } = await att.query<unknown[]>('SELECT COUNT(*) FROM b5', [], { rowMode: 'arrays' });
+      return checksumOf(Number(t[0][0]), Number(m[0][0]));
+    },
+    async teardown() {
+      await att.detach();
+    },
+  };
+}
