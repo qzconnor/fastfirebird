@@ -19,6 +19,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "test", "bench", "scripts", "vitest.config.ts", "tsup.config.ts"],
+  "include": ["src", "test", "bench", "scripts", "examples", "vitest.config.ts", "tsup.config.ts"],
   "exclude": ["node_modules", "dist", "bench/dotnet", "bench/results"]
 }

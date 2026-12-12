@@ -3,20 +3,20 @@
 Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht (kein fbclient, keine nativen Addons).
 Ziel, Regeln und Meilensteine: [HANDOVER.md](HANDOVER.md). Messergebnisse: [BENCHMARKS.md](BENCHMARKS.md).
 
-Stand: Meilenstein M5. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), verschlüsselt die Leitung (ChaCha64,
+Stand: Meilenstein M6. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), verschlüsselt die Leitung (ChaCha64,
 ChaCha, Arc4) und komprimiert sie auf Wunsch (zlib), führt SQL mit Parametern in Transaktionen aus und liest alle
 Datentypen von Firebird 3 bis 5: als Objekte, Arrays, über Cursor mit Vorausabruf, Zeilenansicht ohne Objekt je Zeile
 oder spaltenweise in Typed Arrays. BLOBs lassen sich als Datenstrom lesen und schreiben, viele Parameterzeilen über
-die Batch-API ausführen, laufende Anweisungen abbrechen und mit Zeitgrenzen versehen. Er läuft gegen Server mit
-unveränderter firebird.conf (WireCrypt = Required). Das Korrektheits-Oracle stimmt Feld für Feld mit dem .NET-Treiber
-überein. Noch nicht da: Pool (M6).
+die Batch-API ausführen, laufende Anweisungen abbrechen und mit Zeitgrenzen versehen; für Server-Anwendungen gibt es
+einen Verbindungspool. Er läuft gegen Server mit unveränderter firebird.conf (WireCrypt = Required). Das
+Korrektheits-Oracle stimmt Feld für Feld mit dem .NET-Treiber überein. Lauffähige Beispiele: [examples/](examples/).
 
 ## Voraussetzungen
 
 - Node 24 (Tests auch auf Node 22), .NET SDK 10, Docker Desktop (unter Windows mit WSL2-Backend)
 - `npm ci`
 
-## Verwendung (Stand M5)
+## Verwendung (Stand M6)
 
 ```ts
 import { connect, FirebirdError } from 'fastfirebird';
@@ -144,6 +144,26 @@ db.cancelOperation();                                           // bricht die la
 await db.query(sql, [], { timeout: 2000 });                      // ab FB 4: isc_req_stmt_timeout
 const begrenzt = await connect({ ...ziel, statementTimeout: 30_000 }); // Vorgabe je Ausführung
 ```
+
+Pool (Verbindungen entstehen bei Bedarf, höchstens `max`; weitere Anfragen warten der Reihe nach):
+
+```ts
+import { createPool } from 'fastfirebird';
+
+const pool = createPool({ ...ziel, max: 10, idleTimeout: 30_000, acquireTimeout: 5_000, statementCache: 32 });
+const { rows } = await pool.query('SELECT name FROM kunden WHERE id = ?', [1]);     // leiht, fragt, gibt zurück
+await pool.executeBatch('INSERT INTO log (text) VALUES (?)', [['a'], ['b']]);
+await pool.transaction(async (db, tx) => {                                          // Commit bei Erfolg, sonst Rollback
+  await db.query('UPDATE konto SET saldo = saldo - ? WHERE id = ?', [10, 1], { transaction: tx });
+  await db.query('UPDATE konto SET saldo = saldo + ? WHERE id = ?', [10, 2], { transaction: tx });
+});
+await pool.withConnection(async (db) => { /* beliebige Arbeit mit einer Verbindung */ });
+await pool.close();
+```
+
+Bei der Rückgabe rollt der Pool offene Transaktionen der Verbindung zurück; getrennte oder gestörte Verbindungen
+verwirft er und öffnet bei Bedarf neue. `min` Verbindungen bleiben auch im Leerlauf offen, die übrigen werden nach
+`idleTimeout` getrennt. Vorbereitete Anweisungen (`statementCache`) bleiben mit ihrer Verbindung im Pool erhalten.
 
 ## Tests
 
