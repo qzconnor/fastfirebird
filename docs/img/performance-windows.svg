@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="692" viewBox="0 0 1000 692" font-family="'Barlow','Segoe UI','Helvetica Neue',Arial,sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Performance: fastfirebird gegenüber dem .NET-Treiber</title>
+  <desc id="d">BLOB lesen (100 MiB): 9,9×; SELECT 1, vorbereitet (10.000 Ausführungen): 3,8×; 100.000 Zeilen lesen (50 Spalten, Cursor): 2,9×; 1 Mio. Zeilen lesen (10 Spalten, Cursor): 2,7×; 1 Mio. Zeilen lesen (verschlüsselt, Arc4): 2,4×; BLOB schreiben (100 MiB): 2,3×; 1.000 Abfragen parallel (Pool, 10 Verbindungen): 2,3×; 100.000 Zeilen einfügen (Batch-API): 1,4×; Verbinden + trennen (100×, ohne Pool): 0,99×</desc>
+  <rect width="100%" height="100%" fill="#1b1b1b"/>
+  <text x="500" y="56" text-anchor="middle" font-size="30" font-weight="800" letter-spacing="1.5" fill="#ffffff">PERFORMANCE</text>
+  <text x="500" y="88" text-anchor="middle" font-size="17" fill="#ffffff">fastfirebird gegenüber dem .NET-Treiber: wie oft schneller</text>
+  <line x1="359.7" y1="128" x2="359.7" y2="614" stroke="#8f8f8f" stroke-width="1" stroke-dasharray="3 4"/>
+  <text x="359.7" y="634" text-anchor="middle" font-size="12" fill="#8f8f8f">1× = gleich schnell</text>
+  <text x="284" y="152" text-anchor="end" font-size="15" fill="#ffffff">BLOB lesen</text>
+  <text x="284" y="170" text-anchor="end" font-size="13" fill="#8f8f8f">(100 MiB)</text>
+  <rect x="300" y="138" width="590.0" height="34" fill="#ece81a"><title>BLOB lesen (100 MiB): 9,9×</title></rect>
+  <text x="902.0" y="160" font-size="15" fill="#ffffff">9,9×</text>
+  <text x="284" y="206" text-anchor="end" font-size="15" fill="#ffffff">SELECT 1, vorbereitet</text>
+  <text x="284" y="224" text-anchor="end" font-size="13" fill="#8f8f8f">(10.000 Ausführungen)</text>
+  <rect x="300" y="192" width="229.4" height="34" fill="#ece81a"><title>SELECT 1, vorbereitet (10.000 Ausführungen): 3,8×</title></rect>
+  <text x="541.4" y="214" font-size="15" fill="#ffffff">3,8×</text>
+  <text x="284" y="260" text-anchor="end" font-size="15" fill="#ffffff">100.000 Zeilen lesen</text>
+  <text x="284" y="278" text-anchor="end" font-size="13" fill="#8f8f8f">(50 Spalten, Cursor)</text>
+  <rect x="300" y="246" width="170.2" height="34" fill="#ece81a"><title>100.000 Zeilen lesen (50 Spalten, Cursor): 2,9×</title></rect>
+  <text x="482.2" y="268" font-size="15" fill="#ffffff">2,9×</text>
+  <text x="284" y="314" text-anchor="end" font-size="15" fill="#ffffff">1 Mio. Zeilen lesen</text>
+  <text x="284" y="332" text-anchor="end" font-size="13" fill="#8f8f8f">(10 Spalten, Cursor)</text>
+  <rect x="300" y="300" width="159.8" height="34" fill="#ece81a"><title>1 Mio. Zeilen lesen (10 Spalten, Cursor): 2,7×</title></rect>
+  <text x="471.8" y="322" font-size="15" fill="#ffffff">2,7×</text>
+  <text x="284" y="368" text-anchor="end" font-size="15" fill="#ffffff">1 Mio. Zeilen lesen</text>
+  <text x="284" y="386" text-anchor="end" font-size="13" fill="#8f8f8f">(verschlüsselt, Arc4)</text>
+  <rect x="300" y="354" width="140.8" height="34" fill="#ece81a"><title>1 Mio. Zeilen lesen (verschlüsselt, Arc4): 2,4×</title></rect>
+  <text x="452.8" y="376" font-size="15" fill="#ffffff">2,4×</text>
+  <text x="284" y="422" text-anchor="end" font-size="15" fill="#ffffff">BLOB schreiben</text>
+  <text x="284" y="440" text-anchor="end" font-size="13" fill="#8f8f8f">(100 MiB)</text>
+  <rect x="300" y="408" width="139.0" height="34" fill="#ece81a"><title>BLOB schreiben (100 MiB): 2,3×</title></rect>
+  <text x="451.0" y="430" font-size="15" fill="#ffffff">2,3×</text>
+  <text x="284" y="476" text-anchor="end" font-size="15" fill="#ffffff">1.000 Abfragen parallel</text>
+  <text x="284" y="494" text-anchor="end" font-size="13" fill="#8f8f8f">(Pool, 10 Verbindungen)</text>
+  <rect x="300" y="462" width="135.6" height="34" fill="#ece81a"><title>1.000 Abfragen parallel (Pool, 10 Verbindungen): 2,3×</title></rect>
+  <text x="447.6" y="484" font-size="15" fill="#ffffff">2,3×</text>
+  <text x="284" y="530" text-anchor="end" font-size="15" fill="#ffffff">100.000 Zeilen einfügen</text>
+  <text x="284" y="548" text-anchor="end" font-size="13" fill="#8f8f8f">(Batch-API)</text>
+  <rect x="300" y="516" width="81.4" height="34" fill="#ece81a"><title>100.000 Zeilen einfügen (Batch-API): 1,4×</title></rect>
+  <text x="393.4" y="538" font-size="15" fill="#ffffff">1,4×</text>
+  <text x="284" y="584" text-anchor="end" font-size="15" fill="#ffffff">Verbinden + trennen</text>
+  <text x="284" y="602" text-anchor="end" font-size="13" fill="#8f8f8f">(100×, ohne Pool)</text>
+  <rect x="300" y="570" width="59.4" height="34" fill="#ece81a"><title>Verbinden + trennen (100×, ohne Pool): 0,99×</title></rect>
+  <text x="371.4" y="592" font-size="15" fill="#ffffff">0,99×</text>
+  <line x1="300" y1="122" x2="300" y2="620" stroke="#ffffff" stroke-width="2"/>
+  <text x="500" y="670" text-anchor="middle" font-size="12" fill="#8f8f8f">Windows · AMD Ryzen 9 7950X · Node 24.22.1 · Firebird 5.0.4 · .NET FirebirdClient 10.3.4 · Median aus 5 Läufen · Commit 47b0856</text>
+</svg>
