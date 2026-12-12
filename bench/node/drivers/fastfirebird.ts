@@ -1,6 +1,6 @@
 // Der eigene Treiber. Stand M5: B1 (Verbindung), B2 (vorbereitete Anweisung), B3/B4 in den Modi cursor
 // (Attachment.openReader mit typisierten Gettern je Spalte, wie FbDataReader in bench/dotnet), arrays und objects,
-// B5 (Batch-API), B6 (BLOB als Strom), B8 (B3 mit Arc4) und B8c (B3 mit ChaCha64). Der Pool (B7) folgt mit M6.
+// B5 (Batch-API), B6 (BLOB als Strom), B7 (Pool mit Statement-Cache), B8 (B3 mit Arc4) und B8c (B3 mit ChaCha64).
 // Verbindung wie das .NET-Gegenstück: B1–B7 unverschlüsselt (WireCrypt=Disabled), B8 nur Arc4 (Required).
 
 import { crc32 } from 'node:zlib';
@@ -9,12 +9,27 @@ import {
   type BlobId,
   type ConnectOptions,
   connect,
+  createPool,
+  type Pool,
   type RowView,
   type TransactionOptions,
   VERSION,
 } from '../../../src/index.ts';
 import { ColumnHasher, checksumOf } from '../checksum.ts';
-import { blobBytes, type Column, columns, dataOf, expectedWire, type Mode, param, type ScenarioId, server, sql, text } from '../config.ts';
+import {
+  b7Ids,
+  blobBytes,
+  type Column,
+  columns,
+  dataOf,
+  expectedWire,
+  type Mode,
+  param,
+  type ScenarioId,
+  server,
+  sql,
+  text,
+} from '../config.ts';
 import { swap32 } from './node-firebird.ts';
 import { type Driver, type ScenarioImpl, WIRE_SQL, type WireInfo } from './types.ts';
 
@@ -114,6 +129,7 @@ export const driver: Driver = {
     B5: ['batch'],
     B6w: ['stream'],
     B6r: ['stream'],
+    B7: ['arrays'],
     B8c: ['cursor'],
   },
   create(id: ScenarioId, mode: Mode): ScenarioImpl | { unsupported: string } {
@@ -182,6 +198,9 @@ export const driver: Driver = {
       case 'B6w':
       case 'B6r':
         return blobScenario(id);
+
+      case 'B7':
+        return poolScenario();
 
       default:
         return { unsupported: 'folgt mit späteren Meilensteinen (Stand M5)' };
@@ -284,6 +303,45 @@ function batchScenario(): ScenarioImpl {
     },
     async teardown() {
       await att.detach();
+    },
+  };
+}
+
+/**
+ * B7: 1 000 Abfragen gleichzeitig über einen Pool der Größe 10, je Abfrage eigene Transaktion (wie FbCommand ohne
+ * Transaktion in bench/dotnet). Der Statement-Cache hält die vorbereitete Anweisung je Verbindung.
+ */
+function poolScenario(): ScenarioImpl {
+  const ids = b7Ids();
+  const query = sql('B7');
+  const cols = columns('B7');
+  let pool: Pool;
+  return {
+    async setup() {
+      pool = createPool({ ...options('B7'), max: param('B7', 'poolSize'), statementCache: 16 });
+      return pool.withConnection(wire);
+    },
+    async run() {
+      const results = await Promise.all(
+        ids.map((id) =>
+          pool.withConnection(async (att) => {
+            const h = new ColumnHasher(cols);
+            const { rows } = await att.query<unknown[]>(query, [id], { rowMode: 'arrays' });
+            for (const row of rows) h.array(row);
+            return [h.rows, h.fold()] as const;
+          }),
+        ),
+      );
+      let rows = 0;
+      let sum = 0;
+      for (const [r, f] of results) {
+        rows += r;
+        sum = (sum + f) | 0;
+      }
+      return checksumOf(rows, sum);
+    },
+    async teardown() {
+      await pool.close();
     },
   };
 }
