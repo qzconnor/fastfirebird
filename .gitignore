@@ -13,3 +13,6 @@ BenchmarkDotNet.Artifacts/
 bench/results/tmp/
 # Quick-Läufe dienen nur der Prüfung der Infrastruktur
 bench/results/*-quick.json
+
+# API-Website, erzeugt von scripts/build-docs.ts (GitHub Pages baut sie selbst)
+docs/site/

@@ -28,6 +28,7 @@
   ],
   "scripts": {
     "build": "tsup",
+    "docs": "node scripts/build-docs.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome format --write .",

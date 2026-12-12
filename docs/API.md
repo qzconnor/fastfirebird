@@ -114,7 +114,7 @@ bei Fehlern zurückgerollt wird (bei Cursorn beim Schließen).
 | `prepare(transaction, sql)` | `Promise<Statement>` | Anweisung vorbereiten; nach Gebrauch mit `statement.close()` freigeben |
 | `clearStatementCache()` | `Promise<void>` | Alle Anweisungen im Statement-Cache freigeben |
 
-### BLOBs
+### BLOB-Methoden
 
 | Methode | Ergebnis | Bedeutung |
 |---|---|---|

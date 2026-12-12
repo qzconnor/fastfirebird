@@ -166,6 +166,15 @@ Bei der Rückgabe rollt der Pool offene Transaktionen der Verbindung zurück; ge
 verwirft er und öffnet bei Bedarf neue. `min` Verbindungen bleiben auch im Leerlauf offen, die übrigen werden nach
 `idleTimeout` getrennt. Vorbereitete Anweisungen (`statementCache`) bleiben mit ihrer Verbindung im Pool erhalten.
 
+## Dokumentation als Website
+
+```sh
+npm run docs   # docs/site/index.html aus README.md (Verwendung), docs/API.md und examples/
+```
+
+Ohne Abhängigkeiten, die Seite funktioniert auch direkt aus dem Dateisystem. Auf GitHub veröffentlicht der Workflow
+`.github/workflows/pages.yml` sie bei jedem Push auf `main` (einmalig: Settings → Pages → Source „GitHub Actions“).
+
 ## Tests
 
 ```sh
