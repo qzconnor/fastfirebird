@@ -86,6 +86,7 @@ export class Transaction {
   constructor(session: Session, handle: number) {
     this.session = session;
     this.handle = handle;
+    session.transactions.add(this);
   }
 
   /** false nach commit() oder rollback(). */
@@ -119,6 +120,7 @@ export class Transaction {
     this.check();
     await this.session.run((wire) => wire.transactionOp(op, this.handle));
     this.ended = true;
+    this.session.transactions.delete(this);
   }
 
   /** @internal */

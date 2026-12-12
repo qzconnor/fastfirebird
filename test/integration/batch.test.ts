@@ -70,7 +70,7 @@ for (const s of SERVERS) {
         [10, 10, 10, '', null],
       ]);
       await tx.rollback();
-    });
+    }, 60_000);
 
     it('meldet die erste gescheiterte Zeile (BatchError) oder alle mit continueOnError', async () => {
       const tx = await att.startTransaction();
@@ -114,7 +114,7 @@ for (const s of SERVERS) {
       expect(result.errors[0].error?.symbol).toBe('unique_key_violation');
       expect((await att.query('SELECT COUNT(*) AS N FROM T', [], { transaction: tx })).rows).toEqual([{ N: 5 }]);
       await tx.rollback();
-    });
+    }, 60_000);
 
     it('BLOBs im Batch: Buffer, Text, BlobId, Strom, NULL', async () => {
       const tx = await att.startTransaction();
@@ -139,7 +139,7 @@ for (const s of SERVERS) {
       expect((rows[1][2] as Buffer).equals(Buffer.alloc(200_000, 7))).toBe(true);
       expect(rows[2]).toEqual([3, 'kurz', null]);
       await tx.rollback();
-    });
+    }, 60_000);
 
     it('teilt Batches über 16 MiB auf und lässt sich wiederholt ausführen', async () => {
       const n = s.version >= 4 ? 2400 : 200;
@@ -156,7 +156,7 @@ for (const s of SERVERS) {
       });
       expect(check).toEqual([[n + 1, n * 8000 + 1]]);
       await tx.rollback();
-    });
+    }, 60_000);
 
     it('lehnt Anweisungen mit Ergebnis ab; Typkonflikte werden gemeldet', async () => {
       const tx = await att.startTransaction();

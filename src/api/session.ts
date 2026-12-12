@@ -15,6 +15,8 @@ export class Session {
   readonly codegen: boolean;
   /** Vorbereitete Anweisungen für query() und openCursor() (Größe 0: aus). */
   readonly statements: StatementCache<Statement>;
+  /** Offene Transaktionen (der Pool rollt sie bei der Rückgabe einer Verbindung zurück). */
+  readonly transactions = new Set<{ rollback(): Promise<void> }>();
   /** Zeitgrenze je Ausführung in ms (ConnectOptions.statementTimeout); 0 = keine. */
   readonly statementTimeout: number;
   private queue: Promise<unknown> = Promise.resolve();

@@ -11,6 +11,7 @@ export {
 } from './api/attachment.ts';
 export { BatchError, type BatchOptions, type BatchResult, type BatchRowError } from './api/batch.ts';
 export { BlobReader, BlobWriter } from './api/blob.ts';
+export { createPool, Pool, type PoolOptions } from './api/pool.ts';
 export { RowView } from './api/row-view.ts';
 export {
   type ColumnarResult,

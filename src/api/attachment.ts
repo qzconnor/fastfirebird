@@ -353,6 +353,24 @@ export class Attachment {
     });
   }
 
+  /** @internal Für den Pool: offene Transaktionen zurückrollen; false, wenn die Verbindung nicht mehr brauchbar ist. */
+  async reset(): Promise<boolean> {
+    if (this.closed) return false;
+    for (const tx of [...this.session.transactions]) {
+      try {
+        await tx.rollback();
+      } catch {
+        return false;
+      }
+    }
+    return !this.closed;
+  }
+
+  /** Verbindung sofort schließen, ohne den Server zu benachrichtigen (z. B. wenn er nicht mehr antwortet). */
+  destroy(): void {
+    this.wire.close();
+  }
+
   /** Verbindung zur Datenbank trennen. */
   async detach(): Promise<void> {
     // Der Server gibt beim Trennen alle Anweisungen frei
