@@ -15,7 +15,7 @@ import {
   type TransactionOptions,
   VERSION,
 } from '../../../src/index.ts';
-import { ColumnHasher, checksumOf } from '../checksum.ts';
+import { ColumnHasher, checksumOf, swap32 } from '../checksum.ts';
 import {
   b7Ids,
   blobBytes,
@@ -30,7 +30,6 @@ import {
   sql,
   text,
 } from '../config.ts';
-import { swap32 } from './node-firebird.ts';
 import { type Driver, type ScenarioImpl, WIRE_SQL, type WireInfo } from './types.ts';
 
 function options(id: ScenarioId): ConnectOptions {

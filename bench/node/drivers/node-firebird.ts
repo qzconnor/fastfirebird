@@ -7,7 +7,7 @@
 
 import { createRequire } from 'node:module';
 import { crc32 } from 'node:zlib';
-import { type Checksum, ColumnHasher, checksumOf } from '../checksum.ts';
+import { type Checksum, ColumnHasher, checksumOf, swap32 } from '../checksum.ts';
 import { b7Ids, blobBytes, columns, type Mode, param, type ScenarioId, server, sql, text } from '../config.ts';
 import { type Driver, type ScenarioImpl, WIRE_SQL, type WireInfo } from './types.ts';
 
@@ -295,10 +295,5 @@ export const driver: Driver = {
     return { unsupported: `Szenario ${id} nicht implementiert` };
   },
 };
-
-/** Firebird liefert HASH(... USING CRC32) mit umgekehrter Byte-Reihenfolge (siehe HANDOVER.md, B6). */
-export function swap32(x: number): number {
-  return (((x & 0xff) << 24) | ((x & 0xff00) << 8) | ((x >>> 8) & 0xff00) | ((x >>> 24) & 0xff)) >>> 0;
-}
 
 export type { Checksum };

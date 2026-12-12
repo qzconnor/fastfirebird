@@ -24,6 +24,11 @@ export function hex(h: number): string {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
+/** Firebird liefert HASH(... USING CRC32) mit umgekehrter Byte-Reihenfolge (siehe HANDOVER.md, B6). */
+export function swap32(x: number): number {
+  return (((x & 0xff) << 24) | ((x & 0xff00) << 8) | ((x >>> 8) & 0xff00) | ((x >>> 24) & 0xff)) >>> 0;
+}
+
 export function checksumOf(rows: number, ...values: number[]): Checksum {
   return { rows, cols: values.map(hex) };
 }
