@@ -133,7 +133,7 @@ export interface QueryResult<R = Record<string, unknown>> {
 }
 
 const DEFAULT_FETCH_SIZE = 400;
-const NO_WATCH: Disposable = { [Symbol.dispose]: () => {} };
+const NO_WATCH = () => {};
 const CURSOR_CLOSE_ERROR = gdsCode('dsql_cursor_close_err');
 const CANCELLED = gdsCode('cancelled') ?? 335544794;
 const RECORDS_ITEMS = Buffer.from([isc_info_sql_records, isc_info_end]);
@@ -275,13 +275,15 @@ export class Statement {
     transaction.check();
     const store = new ArrayStore(this.decoder(options));
     const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
-    using _ = this.watch(options.signal);
-    const result = await this.session.run(async (wire) => {
-      const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered: Number.POSITIVE_INFINITY });
-      const rows = run.fetcher ? await run.fetcher.all() : (run.first ?? []);
-      if (this.resolvesBlobs(options)) await this.resolveRows(rows, options, (id) => wire.readBlob(transaction.handle, id));
-      return { rows, rowsAffected: run.rowsAffected };
-    });
+    const unwatch = this.watch(options.signal);
+    const result = await this.session
+      .run(async (wire) => {
+        const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered: Number.POSITIVE_INFINITY });
+        const rows = run.fetcher ? await run.fetcher.all() : (run.first ?? []);
+        if (this.resolvesBlobs(options)) await this.resolveRows(rows, options, (id) => wire.readBlob(transaction.handle, id));
+        return { rows, rowsAffected: run.rowsAffected };
+      })
+      .finally(unwatch);
     return { columns: this.columns as ColumnInfo[], rows: result.rows as R[], rowsAffected: result.rowsAffected };
   }
 
@@ -295,20 +297,22 @@ export class Statement {
     const values = this.valueOptions(options);
     const store = new ColumnStore(this.description.outputs, values, this.session.charset);
     const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
-    using _ = this.watch(options.signal);
-    const data = await this.session.run(async (wire) => {
-      const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered: Number.POSITIVE_INFINITY });
-      const result = run.fetcher ? await run.fetcher.all() : (run.first ?? store.take());
-      for (const i of this.resolvesBlobs(options) ? this.blobColumns : []) {
-        const vector = result.vectors[i] as ValueVector;
-        for (let row = 0; row < vector.length; row++) {
-          const v = vector.values[row];
-          if (v instanceof BlobId)
-            vector.values[row] = this.blobContent(v.subType, v.charset, await wire.readBlob(transaction.handle, v.id));
+    const unwatch = this.watch(options.signal);
+    const data = await this.session
+      .run(async (wire) => {
+        const run = await this.start(wire, transaction, params, options, store, { fetchSize, maxBuffered: Number.POSITIVE_INFINITY });
+        const result = run.fetcher ? await run.fetcher.all() : (run.first ?? store.take());
+        for (const i of this.resolvesBlobs(options) ? this.blobColumns : []) {
+          const vector = result.vectors[i] as ValueVector;
+          for (let row = 0; row < vector.length; row++) {
+            const v = vector.values[row];
+            if (v instanceof BlobId)
+              vector.values[row] = this.blobContent(v.subType, v.charset, await wire.readBlob(transaction.handle, v.id));
+          }
         }
-      }
-      return result;
-    });
+        return result;
+      })
+      .finally(unwatch);
     return { columns: this.columns as ColumnInfo[], rowCount: data.rowCount, vectors: data.vectors };
   }
 
@@ -482,7 +486,7 @@ export class Statement {
     const maxBuffered = options.maxBuffered ?? 2 * fetchSize;
     // Offener Cursor zählt als laufende Operation (Abbruch während des Vorausabrufs); Signal gilt bis zum Schließen
     let cursor: C | undefined;
-    const watch = this.watch(options.signal, () => cursor?.abort());
+    const unwatch = this.watch(options.signal, () => cursor?.abort());
     const release = this.session.hold();
     try {
       cursor = await this.session.run(async (wire) => {
@@ -490,12 +494,12 @@ export class Statement {
         return create(run, () => {
           if (this.activeCursor === cursor) this.activeCursor = undefined;
           release();
-          watch[Symbol.dispose]();
+          unwatch();
         });
       });
     } catch (e) {
       release();
-      watch[Symbol.dispose]();
+      unwatch();
       throw e;
     }
     this.activeCursor = cursor;
@@ -507,8 +511,8 @@ export class Statement {
     return this.blobColumns.length > 0 && this.valueOptions(options).blob !== 'id';
   }
 
-  /** AbortSignal beobachten: beim Abbruch op_cancel (und `also`); Abmelden mit dispose. */
-  private watch(signal: AbortSignal | undefined, also?: () => void): Disposable {
+  /** AbortSignal beobachten: beim Abbruch op_cancel (und `also`); liefert die Abmeldung. */
+  private watch(signal: AbortSignal | undefined, also?: () => void): () => void {
     if (!signal) return NO_WATCH;
     signal.throwIfAborted();
     const onAbort = () => {
@@ -516,7 +520,7 @@ export class Statement {
       also?.();
     };
     signal.addEventListener('abort', onAbort, { once: true });
-    return { [Symbol.dispose]: () => signal.removeEventListener('abort', onAbort) };
+    return () => signal.removeEventListener('abort', onAbort);
   }
 
   private valueOptions(options: ExecuteOptions): ValueOptions {
