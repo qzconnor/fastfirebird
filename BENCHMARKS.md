@@ -8,76 +8,76 @@ Der Teil zwischen den AUTO-Markierungen wird vom Runner erzeugt. Zeiten sind Med
 
 ## Aktueller Stand
 
-### Windows: 12.12.2026 15:35, Commit `47b0856`
+### Windows: 12.12.2026 17:01, Commit `4c94785`
 
-Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 47 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,57 ms. Rohdaten: [`20261212-1535-47b0856-windows.json`](bench/results/20261212-1535-47b0856-windows.json)
+Windows_NT 10.0.26300, AMD Ryzen 9 7950X 16-Core Processor (32 logische Kerne, 47 GB), Node v24.22.1, .NET SDK 10.0.401 (FirebirdClient mit PacketSize 32767); Server firebirdsql/firebird:5.0.4 (4 CPUs, 4 GB, Forced Writes aus, Datenbank durch Halteverbindung offen). TCP-Verbindungsaufbau zum Server: Median 0,70 ms. Rohdaten: [`20261212-1701-4c94785-windows.json`](bench/results/20261212-1701-4c94785-windows.json)
 
 | Szenario | Modus | .NET | fastfirebird | Verhältnis | Ziel | Ziel erreicht? |
 |---|---|---:|---:|---:|---:|:---:|
-| B1 Verbindung aufbauen + trennen (ohne Pool) | connect | 974,3 ms | 979,9 ms | ×1,01 | ≤ 1,00 | ❌ |
-| B2 SELECT 1 FROM RDB$DATABASE, vorbereitet | arrays | 14.886 ms | 3.874 ms | ×0,26 | ≤ 1,00 | ✅ |
-| B3 1 Mio. Zeilen x 10 gemischte Spalten | cursor | 4.920 ms | 1.838 ms | ×0,37 | ≤ 1,00 | ✅ |
-| B3 1 Mio. Zeilen x 10 gemischte Spalten | arrays | 4.920 ms | 1.898 ms | ×0,39 | ≤ 1,30 | ✅ |
-| B3 1 Mio. Zeilen x 10 gemischte Spalten | objects | 4.920 ms | 1.968 ms | ×0,40 | – | nur Doku |
-| B4 100.000 Zeilen x 50 Spalten | cursor | 1.751 ms | 614,3 ms | ×0,35 | ≤ 1,00 | ✅ |
-| B4 100.000 Zeilen x 50 Spalten | arrays | 1.751 ms | 653,1 ms | ×0,37 | ≤ 1,30 | ✅ |
-| B5 100.000 Zeilen einfügen (Batch-API) | batch | 2.086 ms | 1.530 ms | ×0,73 | ≤ 1,00 | ✅ |
-| B6w BLOB 100 MiB schreiben | stream | 3.833 ms | 1.646 ms | ×0,43 | ≤ 1,00 | ✅ |
-| B6r BLOB 100 MiB lesen | stream | 2.426 ms | 245,5 ms | ×0,10 | ≤ 1,00 | ✅ |
-| B7 1.000 kleine Queries parallel über Pool (Größe 10) | arrays | 463,7 ms | 204,1 ms | ×0,44 | ≤ 1,00 | ✅ |
-| B8 B3 mit Wire Encryption (Arc4) | cursor | 5.034 ms | 2.134 ms | ×0,42 | ≤ 1,00 | ✅ |
-| B8c B8 mit ChaCha64 (nur Node, zur Information; .NET-Wert von B8 mit Arc4) | cursor | 5.034 ms | 2.070 ms | ×0,41 | – | nur Doku |
+| B1 Verbindung aufbauen + trennen (ohne Pool) | connect | 934,9 ms | 799,0 ms | ×0,85 | ≤ 1,00 | ✅ |
+| B2 SELECT 1 FROM RDB$DATABASE, vorbereitet | arrays | 14.454 ms | 3.903 ms | ×0,27 | ≤ 1,00 | ✅ |
+| B3 1 Mio. Zeilen x 10 gemischte Spalten | cursor | 5.009 ms | 1.826 ms | ×0,36 | ≤ 1,00 | ✅ |
+| B3 1 Mio. Zeilen x 10 gemischte Spalten | arrays | 5.009 ms | 1.934 ms | ×0,39 | ≤ 1,30 | ✅ |
+| B3 1 Mio. Zeilen x 10 gemischte Spalten | objects | 5.009 ms | 1.987 ms | ×0,40 | – | nur Doku |
+| B4 100.000 Zeilen x 50 Spalten | cursor | 1.545 ms | 618,1 ms | ×0,40 | ≤ 1,00 | ✅ |
+| B4 100.000 Zeilen x 50 Spalten | arrays | 1.545 ms | 701,1 ms | ×0,45 | ≤ 1,30 | ✅ |
+| B5 100.000 Zeilen einfügen (Batch-API) | batch | 2.145 ms | 1.580 ms | ×0,74 | ≤ 1,00 | ✅ |
+| B6w BLOB 100 MiB schreiben | stream | 3.567 ms | 1.659 ms | ×0,47 | ≤ 1,00 | ✅ |
+| B6r BLOB 100 MiB lesen | stream | 2.427 ms | 266,3 ms | ×0,11 | ≤ 1,00 | ✅ |
+| B7 1.000 kleine Queries parallel über Pool (Größe 10) | arrays | 462,8 ms | 206,0 ms | ×0,45 | ≤ 1,00 | ✅ |
+| B8 B3 mit Wire Encryption (Arc4) | cursor | 5.130 ms | 2.134 ms | ×0,42 | ≤ 1,00 | ✅ |
+| B8c B8 mit ChaCha64 (nur Node, zur Information; .NET-Wert von B8 mit Arc4) | cursor | 5.130 ms | 2.050 ms | ×0,40 | – | nur Doku |
 
 <details><summary>Alle Clients mit p95, Speicher und Prüfsummen</summary>
 
 | Szenario | Client | Modus | Median | p95 | Verhältnis zu .NET | Spitzen-RSS | Prüfsumme | Hinweise |
 |---|---|---|---:|---:|---:|---:|:---:|---|
-| B1 | .NET FirebirdClient 10.3.4.0 | connect | 974,3 ms | 1.045 ms | – | 75 MB | Referenz | ⚠ 16,8 % langsamer als zuvor (834,4 ms) |
-| B1 | fastfirebird 0.0.0 | connect | 979,9 ms | 1.050 ms | ×1,01 | 82 MB | ✅ | ⚠ 38,6 % langsamer als zuvor (707,0 ms) |
-| B1 | node-firebird 2.25.0 | connect | 1.273 ms | 1.362 ms | ×1,31 | 86 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 22,6 % langsamer als zuvor (1.038 ms) |
-| B1 | node-firebird-driver-native 3.7.1 | connect | 1.160 ms | 1.182 ms | ×1,19 | 72 MB | ✅ | ⚠ 14,7 % langsamer als zuvor (1.012 ms) |
-| B2 | .NET FirebirdClient 10.3.4.0 | arrays | 14.886 ms | 15.476 ms | – | 69 MB | Referenz | ⚠ 6,6 % langsamer als zuvor (13.970 ms) |
-| B2 | fastfirebird 0.0.0 | arrays | 3.874 ms | 3.897 ms | ×0,26 | 81 MB | ✅ |  |
-| B2 | node-firebird 2.25.0 | arrays | 7.619 ms | 7.811 ms | ×0,51 | 79 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B2 | node-firebird-driver-native 3.7.1 | arrays | 4.902 ms | 4.941 ms | ×0,33 | 77 MB | ✅ | ⚠ 6,2 % langsamer als zuvor (4.618 ms) |
-| B3 | .NET FirebirdClient 10.3.4.0 | cursor | 4.920 ms | 6.312 ms | – | 74 MB | Referenz | ⚠ 6,3 % langsamer als zuvor (4.627 ms) |
-| B3 | fastfirebird 0.0.0 | cursor | 1.838 ms | 1.855 ms | ×0,37 | 85 MB | ✅ |  |
-| B3 | fastfirebird 0.0.0 | arrays | 1.898 ms | 1.912 ms | ×0,39 | 682 MB | ✅ |  |
-| B3 | fastfirebird 0.0.0 | objects | 1.968 ms | 2.074 ms | ×0,40 | 656 MB | ✅ |  |
-| B3 | node-firebird 2.25.0 | cursor | 3.868 ms | 3.893 ms | ×0,79 | 90 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B3 | node-firebird 2.25.0 | arrays | 4.012 ms | 4.050 ms | ×0,82 | 669 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B3 | node-firebird 2.25.0 | objects | 4.274 ms | 4.311 ms | ×0,87 | 666 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B3 | node-firebird-driver-native 3.7.1 | cursor | 14.051 ms | 14.312 ms | ×2,86 | 666 MB | ✅ |  |
-| B3 | node-firebird-driver-native 3.7.1 | arrays | 13.503 ms | 13.887 ms | ×2,74 | 683 MB | ✅ |  |
-| B3 | node-firebird-driver-native 3.7.1 | objects | 14.569 ms | 14.637 ms | ×2,96 | 881 MB | ✅ |  |
-| B4 | .NET FirebirdClient 10.3.4.0 | cursor | 1.751 ms | 1.797 ms | – | 74 MB | Referenz | ⚠ 26,3 % langsamer als zuvor (1.386 ms) |
-| B4 | fastfirebird 0.0.0 | cursor | 614,3 ms | 635,8 ms | ×0,35 | 86 MB | ✅ |  |
-| B4 | fastfirebird 0.0.0 | arrays | 653,1 ms | 696,3 ms | ×0,37 | 396 MB | ✅ |  |
-| B4 | node-firebird 2.25.0 | cursor | 951,6 ms | 1.260 ms | ×0,54 | 93 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B4 | node-firebird 2.25.0 | arrays | 1.287 ms | 1.845 ms | ×0,73 | 407 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 5,6 % langsamer als zuvor (1.218 ms) |
-| B4 | node-firebird-driver-native 3.7.1 | cursor | 3.529 ms | 3.816 ms | ×2,02 | 398 MB | ✅ |  |
-| B4 | node-firebird-driver-native 3.7.1 | arrays | 2.881 ms | 3.433 ms | ×1,65 | 401 MB | ✅ |  |
-| B5 | .NET FirebirdClient 10.3.4.0 | batch | 2.086 ms | 2.110 ms | – | 196 MB | Referenz |  |
-| B5 | fastfirebird 0.0.0 | batch | 1.530 ms | 1.545 ms | ×0,73 | 269 MB | ✅ |  |
-| B5 | node-firebird 2.25.0 | batch | 1.281 ms | 1.341 ms | ×0,61 | 247 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B1 | .NET FirebirdClient 10.3.4.0 | connect | 934,9 ms | 962,9 ms | – | 75 MB | Referenz |  |
+| B1 | fastfirebird 0.0.0 | connect | 799,0 ms | 823,7 ms | ×0,85 | 90 MB | ✅ |  |
+| B1 | node-firebird 2.25.0 | connect | 1.177 ms | 1.207 ms | ×1,26 | 95 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B1 | node-firebird-driver-native 3.7.1 | connect | 1.185 ms | 1.186 ms | ×1,27 | 80 MB | ✅ |  |
+| B2 | .NET FirebirdClient 10.3.4.0 | arrays | 14.454 ms | 14.519 ms | – | 69 MB | Referenz |  |
+| B2 | fastfirebird 0.0.0 | arrays | 3.903 ms | 3.931 ms | ×0,27 | 89 MB | ✅ |  |
+| B2 | node-firebird 2.25.0 | arrays | 7.673 ms | 7.725 ms | ×0,53 | 88 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B2 | node-firebird-driver-native 3.7.1 | arrays | 4.780 ms | 4.822 ms | ×0,33 | 85 MB | ✅ |  |
+| B3 | .NET FirebirdClient 10.3.4.0 | cursor | 5.009 ms | 5.036 ms | – | 74 MB | Referenz |  |
+| B3 | fastfirebird 0.0.0 | cursor | 1.826 ms | 1.833 ms | ×0,36 | 94 MB | ✅ |  |
+| B3 | fastfirebird 0.0.0 | arrays | 1.934 ms | 1.956 ms | ×0,39 | 692 MB | ✅ |  |
+| B3 | fastfirebird 0.0.0 | objects | 1.987 ms | 2.010 ms | ×0,40 | 664 MB | ✅ |  |
+| B3 | node-firebird 2.25.0 | cursor | 4.185 ms | 4.279 ms | ×0,84 | 98 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 8,2 % langsamer als zuvor (3.868 ms) |
+| B3 | node-firebird 2.25.0 | arrays | 4.417 ms | 4.506 ms | ×0,88 | 681 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 10,1 % langsamer als zuvor (4.012 ms) |
+| B3 | node-firebird 2.25.0 | objects | 4.663 ms | 4.744 ms | ×0,93 | 675 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 9,1 % langsamer als zuvor (4.274 ms) |
+| B3 | node-firebird-driver-native 3.7.1 | cursor | 15.941 ms | 16.023 ms | ×3,18 | 675 MB | ✅ | ⚠ 13,5 % langsamer als zuvor (14.051 ms) |
+| B3 | node-firebird-driver-native 3.7.1 | arrays | 16.013 ms | 16.128 ms | ×3,20 | 693 MB | ✅ | ⚠ 18,6 % langsamer als zuvor (13.503 ms) |
+| B3 | node-firebird-driver-native 3.7.1 | objects | 16.844 ms | 17.048 ms | ×3,36 | 870 MB | ✅ | ⚠ 15,6 % langsamer als zuvor (14.569 ms) |
+| B4 | .NET FirebirdClient 10.3.4.0 | cursor | 1.545 ms | 1.621 ms | – | 74 MB | Referenz |  |
+| B4 | fastfirebird 0.0.0 | cursor | 618,1 ms | 642,6 ms | ×0,40 | 95 MB | ✅ |  |
+| B4 | fastfirebird 0.0.0 | arrays | 701,1 ms | 735,6 ms | ×0,45 | 408 MB | ✅ | ⚠ 7,3 % langsamer als zuvor (653,1 ms) |
+| B4 | node-firebird 2.25.0 | cursor | 1.403 ms | 1.741 ms | ×0,91 | 112 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 47,4 % langsamer als zuvor (951,6 ms) |
+| B4 | node-firebird 2.25.0 | arrays | 1.447 ms | 1.806 ms | ×0,94 | 414 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 12,5 % langsamer als zuvor (1.287 ms) |
+| B4 | node-firebird-driver-native 3.7.1 | cursor | 3.821 ms | 4.074 ms | ×2,47 | 406 MB | ✅ | ⚠ 8,3 % langsamer als zuvor (3.529 ms) |
+| B4 | node-firebird-driver-native 3.7.1 | arrays | 4.108 ms | 4.371 ms | ×2,66 | 410 MB | ✅ | ⚠ 42,6 % langsamer als zuvor (2.881 ms) |
+| B5 | .NET FirebirdClient 10.3.4.0 | batch | 2.145 ms | 2.153 ms | – | 212 MB | Referenz |  |
+| B5 | fastfirebird 0.0.0 | batch | 1.580 ms | 1.615 ms | ×0,74 | 275 MB | ✅ |  |
+| B5 | node-firebird 2.25.0 | batch | 1.351 ms | 1.436 ms | ×0,63 | 255 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt; ⚠ 5,5 % langsamer als zuvor (1.281 ms) |
 | B5 | node-firebird-driver-native 3.7.1 | batch | – | – | – | – | – | nicht unterstützt: keine Batch-API im Treiber |
-| B6w | .NET FirebirdClient 10.3.4.0 | stream | 3.833 ms | 3.929 ms | – | 468 MB | Referenz | ⚠ 10,5 % langsamer als zuvor (3.468 ms) |
-| B6w | fastfirebird 0.0.0 | stream | 1.646 ms | 1.656 ms | ×0,43 | 210 MB | ✅ |  |
-| B6w | node-firebird 2.25.0 | stream | 72.082 ms | 72.144 ms | ×18,80 | 203 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B6w | node-firebird-driver-native 3.7.1 | stream | 72.111 ms | 72.121 ms | ×18,81 | 172 MB | ✅ |  |
-| B6r | .NET FirebirdClient 10.3.4.0 | stream | 2.426 ms | 2.573 ms | – | 464 MB | Referenz | ⚠ 5,2 % langsamer als zuvor (2.307 ms) |
-| B6r | fastfirebird 0.0.0 | stream | 245,5 ms | 271,7 ms | ×0,10 | 220 MB | ✅ |  |
-| B6r | node-firebird 2.25.0 | stream | 943,4 ms | 966,1 ms | ×0,39 | 230 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B6r | node-firebird-driver-native 3.7.1 | stream | 804,7 ms | 813,5 ms | ×0,33 | 173 MB | ✅ |  |
-| B7 | .NET FirebirdClient 10.3.4.0 | arrays | 463,7 ms | 479,8 ms | – | 86 MB | Referenz |  |
-| B7 | fastfirebird 0.0.0 | arrays | 204,1 ms | 211,9 ms | ×0,44 | 102 MB | ✅ |  |
-| B7 | node-firebird 2.25.0 | arrays | 261,2 ms | 269,6 ms | ×0,56 | 97 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
-| B7 | node-firebird-driver-native 3.7.1 | arrays | 8.288 ms | 8.653 ms | ×17,87 | 102 MB | ✅ | Pool im Adapter (Treiber hat keinen) |
-| B8 | .NET FirebirdClient 10.3.4.0 | cursor | 5.034 ms | 5.371 ms | – | 74 MB | Referenz |  |
-| B8 | fastfirebird 0.0.0 | cursor | 2.134 ms | 2.426 ms | ×0,42 | 87 MB | ✅ |  |
-| B8 | node-firebird 2.25.0 | cursor | 4.034 ms | 4.050 ms | ×0,80 | 89 MB | ✅ |  |
-| B8 | node-firebird-driver-native 3.7.1 | cursor | 14.131 ms | 14.283 ms | ×2,81 | 666 MB | ✅ |  |
-| B8c | fastfirebird 0.0.0 | cursor | 2.070 ms | 2.472 ms | ×0,41 | 87 MB | ✅ |  |
+| B6w | .NET FirebirdClient 10.3.4.0 | stream | 3.567 ms | 3.641 ms | – | 468 MB | Referenz |  |
+| B6w | fastfirebird 0.0.0 | stream | 1.659 ms | 1.673 ms | ×0,47 | 218 MB | ✅ |  |
+| B6w | node-firebird 2.25.0 | stream | 72.066 ms | 72.121 ms | ×20,20 | 211 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B6w | node-firebird-driver-native 3.7.1 | stream | 72.092 ms | 72.189 ms | ×20,21 | 180 MB | ✅ |  |
+| B6r | .NET FirebirdClient 10.3.4.0 | stream | 2.427 ms | 2.578 ms | – | 464 MB | Referenz |  |
+| B6r | fastfirebird 0.0.0 | stream | 266,3 ms | 319,3 ms | ×0,11 | 231 MB | ✅ | ⚠ 8,5 % langsamer als zuvor (245,5 ms) |
+| B6r | node-firebird 2.25.0 | stream | 961,3 ms | 1.000 ms | ×0,40 | 238 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B6r | node-firebird-driver-native 3.7.1 | stream | 820,3 ms | 829,2 ms | ×0,34 | 181 MB | ✅ |  |
+| B7 | .NET FirebirdClient 10.3.4.0 | arrays | 462,8 ms | 465,4 ms | – | 87 MB | Referenz |  |
+| B7 | fastfirebird 0.0.0 | arrays | 206,0 ms | 213,5 ms | ×0,45 | 110 MB | ✅ |  |
+| B7 | node-firebird 2.25.0 | arrays | 266,5 ms | 267,0 ms | ×0,58 | 105 MB | ✅ | Verbindung verschlüsselt (ChaCha64), erwartet unverschlüsselt |
+| B7 | node-firebird-driver-native 3.7.1 | arrays | 8.242 ms | 8.609 ms | ×17,81 | 96 MB | ✅ | Pool im Adapter (Treiber hat keinen) |
+| B8 | .NET FirebirdClient 10.3.4.0 | cursor | 5.130 ms | 5.176 ms | – | 74 MB | Referenz |  |
+| B8 | fastfirebird 0.0.0 | cursor | 2.134 ms | 2.141 ms | ×0,42 | 94 MB | ✅ |  |
+| B8 | node-firebird 2.25.0 | cursor | 4.132 ms | 4.176 ms | ×0,81 | 97 MB | ✅ |  |
+| B8 | node-firebird-driver-native 3.7.1 | cursor | 14.495 ms | 15.552 ms | ×2,83 | 675 MB | ✅ |  |
+| B8c | fastfirebird 0.0.0 | cursor | 2.050 ms | 2.057 ms | ×0,40 | 95 MB | ✅ |  |
 
 </details>
 
@@ -158,6 +158,7 @@ Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 
 
 | Datum | Commit | Host | Datei |
 |---|---|---|---|
+| 12.12.2026 17:01 | `4c94785` | Windows | [20261212-1701-4c94785-windows.json](bench/results/20261212-1701-4c94785-windows.json) |
 | 12.12.2026 16:14 | `47b0856` | Linux (WSL2) | [20261212-1614-47b0856-wsl2.json](bench/results/20261212-1614-47b0856-wsl2.json) |
 | 12.12.2026 15:35 | `47b0856` | Windows | [20261212-1535-47b0856-windows.json](bench/results/20261212-1535-47b0856-windows.json) |
 | 12.12.2026 04:52 | `d8751de` | Linux (WSL2) | [20261212-0452-d8751de-wsl2.json](bench/results/20261212-0452-d8751de-wsl2.json) |
@@ -187,7 +188,7 @@ _Analysen, Profile und Ursachen für verfehlte Ziele (bleibt beim Neuerzeugen er
 - **Blockgröße je `op_fetch` wie fbclient** (so viele Zeilen, wie in 1 MiB passen, höchstens 1.000, mindestens 10; vorher fest 400): Windows B3 cursor 1.838 statt 3.174 ms (×0,37 statt ×0,69), B8 2.134 statt 2.893 ms, B8c 2.070 statt 4.302 ms. WSL2 praktisch unverändert (B3 cursor 1.761 statt 1.792 ms): Dort ist die Latenz zum Server klein (TCP-Aufbau 0,24 ms), die Roundtrips waren nie der Engpass.
 - **Binden ohne Umweg über `bigint`** (und ohne `-0` als Array-Index): B5 Windows 1.530 statt 1.665 ms (×0,73), WSL2 1.542 statt 1.607 ms (×0,16). node-firebird bleibt bei B5 schneller (1.281 bzw. 1.058 ms); die Zeit liegt überwiegend beim Server.
 - **Spitzen-RSS im Cursor-Modus** wieder ~90 MB (Windows) bzw. ~115 MB (WSL2) statt 177 bzw. 144 MB, seit der Bench-Adapter node-firebird nicht mehr mitlädt (siehe M6).
-- **B1 unter Windows im Gesamtlauf ×1,01 (Ziel ≤ 1,00 knapp verfehlt), WSL2 ×0,89.** Erster Lauf nach einem Neustart des Rechners: B1 war für alle Treiber langsamer als im M6-Lauf (.NET +17 %, fastfirebird +39 %, node-firebird +23 %, native +15 %). Nachgemessen mit `bench/runner.ts --only B1`: der Stand von M6 (`e9ca757`) und von M7 im Wechsel, je drei Läufe, 808 bis 862 ms gegen 809 bis 842 ms, also kein Unterschied im Code. .NET und fastfirebird direkt nacheinander in drei Runden: 947/879, 947/858 und 960/879 ms (×0,93, ×0,91, ×0,92). Im Gesamtlauf misst .NET B1 als erstes Szenario, fastfirebird erst nach allen .NET-Szenarien (rund 5 Minuten später, nach den Schreibszenarien B5 und B6w); unter diesen Bedingungen schwankt B1 offenbar stärker als der Abstand zu .NET.
+- **B1 unter Windows im Gesamtlauf ×1,01 (Ziel ≤ 1,00 knapp verfehlt), WSL2 ×0,89.** Erster Lauf nach einem Neustart des Rechners: B1 war für alle Treiber langsamer als im M6-Lauf (.NET +17 %, fastfirebird +39 %, node-firebird +23 %, native +15 %). Nachgemessen mit `bench/runner.ts --only B1`: der Stand von M6 (`e9ca757`) und von M7 im Wechsel, je drei Läufe, 808 bis 862 ms gegen 809 bis 842 ms, also kein Unterschied im Code. .NET und fastfirebird direkt nacheinander in drei Runden: 947/879, 947/858 und 960/879 ms (×0,93, ×0,91, ×0,92). Im Gesamtlauf misst .NET B1 als erstes Szenario, fastfirebird erst nach allen .NET-Szenarien (rund 5 Minuten später, nach den Schreibszenarien B5 und B6w); unter diesen Bedingungen schwankt B1 offenbar stärker als der Abstand zu .NET. **Kontrolllauf** mit demselben Code (Commit `4c94785`, 17:01, oben unter „Aktueller Stand“): B1 935 gegen 799 ms (×0,85), alle Kriterien auf Windows erfüllt; mit dem WSL2-Lauf von `47b0856` ist M7 auf beiden Hosts abgeschlossen.
 
 ### M6, 12.12.2026: Pool (B7)
 
