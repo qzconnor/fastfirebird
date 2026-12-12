@@ -3,7 +3,7 @@
 Firebird-Client für Node.js, der das Wire-Protokoll direkt spricht (kein fbclient, keine nativen Addons).
 Ziel, Regeln und Meilensteine: [HANDOVER.md](HANDOVER.md). Messergebnisse: [BENCHMARKS.md](BENCHMARKS.md).
 
-Stand: Meilenstein M6. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), verschlüsselt die Leitung (ChaCha64,
+Stand: Meilenstein M7. Der Treiber verbindet sich (Srp256, Srp, Legacy_Auth), verschlüsselt die Leitung (ChaCha64,
 ChaCha, Arc4) und komprimiert sie auf Wunsch (zlib), führt SQL mit Parametern in Transaktionen aus und liest alle
 Datentypen von Firebird 3 bis 5: als Objekte, Arrays, über Cursor mit Vorausabruf, Zeilenansicht ohne Objekt je Zeile
 oder spaltenweise in Typed Arrays. BLOBs lassen sich als Datenstrom lesen und schreiben, viele Parameterzeilen über
@@ -17,7 +17,7 @@ alle Funktionen und Optionen: [API-Referenz](docs/API.md).
 - Node 24 (Tests auch auf Node 22), .NET SDK 10, Docker Desktop (unter Windows mit WSL2-Backend)
 - `npm ci`
 
-## Verwendung (Stand M6)
+## Verwendung (Stand M7)
 
 ```ts
 import { connect, FirebirdError } from 'fastfirebird';
