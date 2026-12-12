@@ -1,0 +1,53 @@
+# Prüft jeden Push auf main und jeden Pull Request: Typen, Lint, Build, Website sowie Unit- und
+# Integrationstests gegen Firebird 3.0, 4.0 und 5.0 (Server aus docker-compose.yml, wie lokal mit npm run db:up).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      # Installationsskripte sind nur für den Vergleichstreiber node-firebird-driver-native (Benchmarks) nötig.
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run docs
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    name: test (Node ${{ matrix.node }})
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: docker compose up -d --wait fb3 fb4 fb5 fb5-stock
+      - run: npm test
+        env:
+          FFB_REQUIRE_SERVERS: '1'
+      - if: failure()
+        run: docker compose logs --tail 200
