@@ -43,7 +43,7 @@ await db.detach();
 ```
 
 Große Ergebnisse: Cursor mit Vorausabruf und Gegendruck (höchstens `maxBuffered` ungelesene Zeilen, Standard
-2 × `fetchSize`), Zeilenansicht und Spaltenmodus:
+2 × `fetchSize`; `fetchSize` wie bei fbclient bis zu 1.000 Zeilen bzw. 1 MiB je Block), Zeilenansicht und Spaltenmodus:
 
 ```ts
 // Cursor: Zeilen als Objekte oder Arrays, einzeln oder blockweise (cursor.batches(), cursor.nextRows())

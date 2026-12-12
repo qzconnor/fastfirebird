@@ -94,7 +94,10 @@ export interface ColumnInfo {
 export interface ExecuteOptions {
   /** Zeilen als Objekte mit Spaltennamen (Standard) oder als Arrays. */
   rowMode?: 'objects' | 'arrays';
-  /** Zeilen je op_fetch; Standard 400. */
+  /**
+   * Zeilen je op_fetch. Standard wie fbclient: so viele, wie in 1 MiB passen, höchstens 1.000 (mindestens 10); der
+   * Server kürzt einen Block ohnehin nach 16 Netzwerkpaketen.
+   */
   fetchSize?: number;
   /** Abweichende Darstellung der Werte für diesen Aufruf. */
   values?: Partial<ValueOptions>;
@@ -132,7 +135,14 @@ export interface QueryResult<R = Record<string, unknown>> {
   rowsAffected: number | undefined;
 }
 
-const DEFAULT_FETCH_SIZE = 400;
+/**
+ * Zeilen je op_fetch wie fbclient (remote.cpp: REMOTE_compute_batch_size, remote.h: MAX_ROWS_PER_BATCH,
+ * MIN_ROWS_PER_BATCH, MAX_BATCH_CACHE_SIZE). Gemessen (B3 cursor, Windows): 400 Zeilen je Fetch 3,4 bis 3,6 s,
+ * 800 bis 3.200 Zeilen 1,8 s; mit kleinen Blöcken wartet der Server je Fetch eine Latenz lang auf den nächsten.
+ */
+const MAX_ROWS_PER_FETCH = 1000;
+const MIN_ROWS_PER_FETCH = 10;
+const FETCH_BLOCK_BYTES = 1024 * 1024;
 const NO_WATCH = () => {};
 const CURSOR_CLOSE_ERROR = gdsCode('dsql_cursor_close_err');
 const CANCELLED = gdsCode('cancelled') ?? 335544794;
@@ -235,6 +245,7 @@ export class Statement {
   private readonly description: StatementDescription;
   private readonly hasCursor: boolean;
   private readonly outBlr: Buffer;
+  private fetchRows = 0;
   private readonly names: string[];
   private readonly blobColumns: number[];
   private readonly decoders = new Map<string, DecoderEntry>();
@@ -274,7 +285,7 @@ export class Statement {
     this.check();
     transaction.check();
     const store = new ArrayStore(this.decoder(options));
-    const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
+    const fetchSize = options.fetchSize ?? this.defaultFetchSize;
     const unwatch = this.watch(options.signal);
     const result = await this.session
       .run(async (wire) => {
@@ -296,7 +307,7 @@ export class Statement {
     transaction.check();
     const values = this.valueOptions(options);
     const store = new ColumnStore(this.description.outputs, values, this.session.charset);
-    const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
+    const fetchSize = options.fetchSize ?? this.defaultFetchSize;
     const unwatch = this.watch(options.signal);
     const data = await this.session
       .run(async (wire) => {
@@ -482,7 +493,7 @@ export class Statement {
     store: RowStore<B>,
     create: (run: CursorRun<B>, onClose: () => void) => C,
   ): Promise<C> {
-    const fetchSize = options.fetchSize ?? DEFAULT_FETCH_SIZE;
+    const fetchSize = options.fetchSize ?? this.defaultFetchSize;
     const maxBuffered = options.maxBuffered ?? 2 * fetchSize;
     // Offener Cursor zählt als laufende Operation (Abbruch während des Vorausabrufs); Signal gilt bis zum Schließen
     let cursor: C | undefined;
@@ -507,6 +518,15 @@ export class Statement {
   }
 
   /** BLOB-Inhalte nach dem Fetch laden (nicht mit values.blob = 'id')? */
+  /** Zeilen je op_fetch nach der Länge der Ausgabenachricht (siehe MAX_ROWS_PER_FETCH). */
+  private get defaultFetchSize(): number {
+    if (this.fetchRows === 0) {
+      const { length } = messageLength(this.description.outputs);
+      this.fetchRows = Math.max(MIN_ROWS_PER_FETCH, Math.min(MAX_ROWS_PER_FETCH, Math.floor(FETCH_BLOCK_BYTES / Math.max(length, 1))));
+    }
+    return this.fetchRows;
+  }
+
   private resolvesBlobs(options: ExecuteOptions): boolean {
     return this.blobColumns.length > 0 && this.valueOptions(options).blob !== 'id';
   }
