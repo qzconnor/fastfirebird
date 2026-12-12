@@ -1,7 +1,11 @@
 // Erzeugt von scripts/gen-messages.ts, nicht von Hand ändern.
 // Quelle: Firebird v5.0.4, src/include/firebird/impl/msg/{jrd,gfix,dsql,dyn,sqlerr,sqlwarn,jrd_bugchk}.h
-// Die Meldungstexte stammen aus dem Firebird-Projekt und stehen unter der
-// Initial Developer's Public License 1.0 (IDPL), https://firebirdsql.org/en/initial-developer-s-public-license-version-1-0/
+/*!
+ * Firebird error messages (texts, symbols, SQLCODEs, SQLSTATEs) taken from the Firebird project,
+ * https://github.com/FirebirdSQL/firebird, src/include/firebird/impl/msg/*.h (v5.0.4).
+ * Those files carry no license header; Firebird is released under the InterBase Public License 1.0
+ * and the Initial Developer's Public License 1.0. See NOTICE in the fastfirebird package.
+ */
 
 /** [gdscode, Symbol (ohne isc_), SQLCODE, SQLSTATE, Text]; null = in der Quelle nicht angegeben. */
 export type MessageEntry = readonly [number, string, number | null, string | null, string];

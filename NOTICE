@@ -1,0 +1,24 @@
+fastfirebird
+Copyright (c) 2026 qzconnor
+Licensed under the MIT License (see LICENSE).
+
+This package contains material from the Firebird project:
+
+  Firebird error messages: message texts, symbols, SQLCODEs and SQLSTATE
+  classes from src/include/firebird/impl/msg/*.h of Firebird 5.0.4
+  (https://github.com/FirebirdSQL/firebird), converted by
+  scripts/gen-messages.ts into src/errors/messages.ts and bundled into dist/.
+
+  The source files carry no license header. Firebird is released under the
+  InterBase Public License 1.0 (IPL) and the Initial Developer's Public
+  License 1.0 (IDPL):
+    https://www.firebirdsql.org/en/interbase-public-license/
+    https://www.firebirdsql.org/en/initial-developer-s-public-license-version-1-0/
+  Per doc/license/README.license.usage.txt of the Firebird sources, files
+  without a license header are considered free; this notice credits their
+  origin regardless.
+
+  Protocol constants (operation codes, parameter block tags, type codes) are
+  facts of the Firebird wire protocol and are cited with their source file in
+  the code. No source code of Firebird, of the Firebird .NET provider, Jaybird
+  or other drivers was copied; they were read only to understand the protocol.
