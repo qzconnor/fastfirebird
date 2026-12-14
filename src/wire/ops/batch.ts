@@ -19,12 +19,35 @@ export function writeBatchCreate(w: XdrWriter, statement: number, blr: Uint8Arra
   w.opaque(pb);
 }
 
-/** op_batch_msg (P_BATCH_MSG): Anweisung, Anzahl, dann die gepackten Nachrichten (wie bei op_execute). */
-export function writeBatchMsg(w: XdrWriter, statement: number, count: number, writeMessages: (w: XdrWriter) => void): void {
-  w.int32(Op.batchMsg);
-  w.int32(statement);
-  w.uint32(count);
-  writeMessages(w);
+/**
+ * Nachrichten 0 … count-1 als op_batch_msg (P_BATCH_MSG: Anweisung, Anzahl, dann die gepackten Nachrichten wie
+ * bei op_execute), aufgeteilt in Pakete von etwa `packetBytes` (siehe BATCH_MSG_BYTES). Liefert die Zahl der
+ * Pakete; der Server beantwortet jedes einzeln.
+ */
+export function writeBatchMessages(
+  w: XdrWriter,
+  statement: number,
+  count: number,
+  writeMessage: (w: XdrWriter, index: number) => void,
+  packetBytes: number,
+): number {
+  let packets = 0;
+  let i = 0;
+  while (i < count) {
+    w.int32(Op.batchMsg);
+    w.int32(statement);
+    const countAt = w.length;
+    w.uint32(0);
+    const start = w.length;
+    let n = 0;
+    do {
+      writeMessage(w, i++);
+      n++;
+    } while (i < count && w.length - start < packetBytes);
+    w.patchUint32(countAt, n);
+    packets++;
+  }
+  return packets;
 }
 
 /** op_batch_regblob (P_BATCH_REGBLOB): vorhandenen BLOB unter einer ID des Batches anmelden. */

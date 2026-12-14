@@ -425,9 +425,9 @@ export class Statement {
     try {
       for (let start = 0; start < bound.length; start += perExec) {
         const end = Math.min(bound.length, start + perExec);
-        const reply = await wire.batchExecute(this.handle, transaction.handle, start === 0 ? create : undefined, end - start, (w) => {
-          for (let i = start; i < end; i++) writeMessage(w, bound[i], fields);
-        });
+        const reply = await wire.batchExecute(this.handle, transaction.handle, start === 0 ? create : undefined, end - start, (w, i) =>
+          writeMessage(w, bound[start + i], fields),
+        );
         if (!('records' in reply)) throw new FirebirdError(reply.status);
         result.rowCount += reply.records;
         for (let i = 0; i < reply.records; i++)

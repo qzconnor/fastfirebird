@@ -158,6 +158,34 @@ for (const s of SERVERS) {
       await tx.rollback();
     }, 60_000);
 
+    it('Fehlerpositionen stimmen über mehrere op_batch_msg-Pakete hinweg', async () => {
+      // 2 KB je Zeile: rund 32 Zeilen je Paket (BATCH_MSG_BYTES 64 KiB), 300 Zeilen also in etwa 10 Paketen
+      const rows = Array.from({ length: 300 }, (_, i) => [i + 1, Buffer.alloc(2000, i & 0xff)]);
+      rows[3] = [1, Buffer.alloc(2000)]; // doppelt mit Zeile 0
+      rows[250] = [2, Buffer.alloc(2000)]; // doppelt mit Zeile 1
+      const sql = 'INSERT INTO W (ID, V) VALUES (?, ?)';
+      const tx = await att.startTransaction();
+      const result = await att.executeBatch(sql, rows, { transaction: tx, continueOnError: true });
+      expect(result.rowCount).toBe(300);
+      expect(result.errors.map((x) => x.index)).toEqual([3, 250]);
+      expect(result.rowsAffected.filter((c) => c === 1)).toHaveLength(298);
+      await tx.rollback();
+
+      const tx2 = await att.startTransaction();
+      const e = await att
+        .executeBatch(
+          sql,
+          rows.filter((_, i) => i !== 3),
+          { transaction: tx2 },
+        )
+        .catch((x) => x);
+      expect(e).toBeInstanceOf(BatchError);
+      expect(e.index).toBe(249);
+      const { rows: count } = await att.query<unknown[]>('SELECT COUNT(*) FROM W', [], { transaction: tx2, rowMode: 'arrays' });
+      expect(count).toEqual([[249]]);
+      await tx2.rollback();
+    }, 60_000);
+
     it('lehnt Anweisungen mit Ergebnis ab; Typkonflikte werden gemeldet', async () => {
       const tx = await att.startTransaction();
       const st = await att.prepare(tx, 'SELECT ID FROM T WHERE ID = ?');

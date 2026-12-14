@@ -122,6 +122,13 @@ export const BATCH_EXECUTE_FAILED = -1;
 export const BATCH_SUCCESS_NO_INFO = -2;
 /** Puffergröße des Servers für die Nachrichten eines Batches (dsql/DsqlBatch.h: BUFFER_LIMIT). */
 export const BATCH_BUFFER_LIMIT = 16 * 1024 * 1024;
+/**
+ * Richtgröße eines op_batch_msg auf der Leitung. Ein Paket, das noch nicht vollständig angekommen ist, dekodiert
+ * der Server beim Eintreffen weiterer Daten wieder von vorn (server.cpp: bei op_partial wird der Empfangszustand
+ * zurückgesetzt); der Aufwand wächst so mit dem Quadrat der Paketgröße. Mehrere kleine Pakete im selben
+ * Schreibvorgang vermeiden das (B5: Server-CPU 1.310 statt 350 ms bei 100.000 Zeilen).
+ */
+export const BATCH_MSG_BYTES = 64 * 1024;
 
 /** Gelesen werden höchstens 10 angebotene Versionen (protocol.h: p_cnct_versions[10]). */
 export const MAX_OFFERED_VERSIONS = 10;

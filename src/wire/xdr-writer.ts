@@ -57,6 +57,13 @@ export class XdrWriter {
     return this;
   }
 
+  /** Bereits geschriebenes Langwort an `offset` überschreiben (Anzahl, die erst nach dem Inhalt feststeht). */
+  patchUint32(offset: number, value: number): this {
+    if (offset < 0 || offset + 4 > this.pos) throw new RangeError(`patchUint32: Offset ${offset} außerhalb des Pakets`);
+    this.buf.writeUInt32BE(value >>> 0, offset);
+    return this;
+  }
+
   /** xdr_quad / xdr_hyper: 64 Bit, höherwertiges Langwort zuerst. */
   /** Ganzzahl mit Vorzeichen, 8 Byte; als number nur für sichere Ganzzahlen (Number.isSafeInteger). */
   int64(value: bigint | number): this {

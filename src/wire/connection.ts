@@ -14,7 +14,7 @@ import {
   readBatchExecReply,
   writeBatchCreate,
   writeBatchExec,
-  writeBatchMsg,
+  writeBatchMessages,
   writeBatchRegblob,
   writeBatchRelease,
 } from './ops/batch.ts';
@@ -38,6 +38,7 @@ import {
   writeStartTransaction,
 } from './ops/statement.ts';
 import {
+  BATCH_MSG_BYTES,
   CNCT_client_crypt,
   CNCT_host,
   CNCT_login,
@@ -519,24 +520,25 @@ export class WireConnection {
 
   /**
    * Ein Teil eines Batches: beim ersten Teil op_batch_create und op_batch_regblob (BLOBs: vorhandene ID, ID im
-   * Batch), dann op_batch_msg und op_batch_exec, alles in einem Schreibvorgang. Fehler von create, regblob und msg
-   * werden geworfen; das Ergebnis von op_batch_exec (op_batch_cs oder op_response) geht ungeprüft zurück.
+   * Batch), dann die Nachrichten 0 … count-1 als op_batch_msg in Paketen von etwa BATCH_MSG_BYTES und
+   * op_batch_exec, alles in einem Schreibvorgang. Fehler von create, regblob und msg werden geworfen; das Ergebnis
+   * von op_batch_exec (op_batch_cs oder op_response) geht ungeprüft zurück.
    */
   async batchExecute(
     statement: number,
     transaction: number,
     create: { blr: Uint8Array; messageLength: number; pb: Uint8Array; blobs: Array<[bigint, bigint]> } | undefined,
     count: number,
-    writeMessages: (w: XdrWriter) => void,
+    writeMessage: (w: XdrWriter, index: number) => void,
   ): Promise<BatchCompletion | Response> {
-    let before = 1;
+    let before = 0;
     this.send((w) => {
       if (create) {
         writeBatchCreate(w, statement, create.blr, create.messageLength, create.pb);
         for (const [existing, id] of create.blobs) writeBatchRegblob(w, statement, existing, id);
         before += 1 + create.blobs.length;
       }
-      writeBatchMsg(w, statement, count, writeMessages);
+      before += writeBatchMessages(w, statement, count, writeMessage, BATCH_MSG_BYTES);
       writeBatchExec(w, statement, transaction);
     });
     const preceding = this.receiveInOrder(before);
