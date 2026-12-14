@@ -183,6 +183,15 @@ Linux 6.6.87.2-microsoft-standard-WSL2, AMD Ryzen 9 7950X 16-Core Processor (32 
 
 _Analysen, Profile und Ursachen für verfehlte Ziele (bleibt beim Neuerzeugen erhalten)._
 
+### 14.12.2026: Batch in Paketen von 64 KiB (B5)
+
+- **Befund:** node-firebird war bei B5 als einziger Treiber schneller als fastfirebird (Windows 1.351 gegen 1.580 ms, WSL2 1.058 gegen 1.542 ms). Gemessen mit CPU-Zeit je Lauf (eigener Prozess über `process.cpuUsage`, Firebird-Prozess über `/proc/<pid>/stat` im Container): fastfirebird 190 ms Client- und **1.310 ms Server-CPU**, node-firebird 640 ms Client- und 470 ms Server-CPU. Die Lücke lag also beim Server.
+- **Ausgeschlossen:** Nachrichtenformat (VARCHAR mit beschriebener Länge 200 statt 82 Byte: unverändert; CHAR als CHAR in 40 Byte: Server-CPU 1.450 ms, schlechter), Transaktionsoptionen (beide mit Auto-Undo), Puffer des Servers (DsqlBatch legt den Puffer je Paket in einem Stück an).
+- **Ursache:** Der Server dekodiert ein Paket, das noch nicht vollständig angekommen ist, beim Eintreffen weiterer Daten wieder von vorn (server.cpp: bei `op_partial` wird der Empfangszustand zurückgesetzt). fastfirebird schickte die 10.000 Zeilen eines Blocks in einem `op_batch_msg` (rund 1 MB), der Aufwand wuchs mit dem Quadrat der Paketgröße. node-firebird schickt 500 Zeilen je Paket.
+- **Änderung** (Commit `29876e4`): `op_batch_msg` in Paketen von etwa 64 KiB (`BATCH_MSG_BYTES`), weiter alle in einem Schreibvorgang. Messreihe (Windows, Median aus 5): ein Paket 1.555 ms / Server-CPU 1.270 ms, 16 KiB 981 / 370, 32 KiB 1.058 / 380, 64 KiB 987 / 380, 128 KiB 967 / 370, 256 KiB 1.020 / 440.
+- **Ergebnis** (`--only B5`, nicht im Verlauf oben): Windows **1.138 ms** gegen .NET 2.358 ms (×0,48) und node-firebird 1.503 ms; WSL2 **636 ms** gegen .NET 9.324 ms und node-firebird 1.017 ms. Spitzenspeicher 331 bzw. 335 MB (zuletzt 275 bzw. 278 MB, in früheren Läufen derselben Batch-Logik 269 bis 400 MB; der Wert schwankt mit dem Zeitpunkt der Speicherbereinigung).
+- BLOB-Schreiben (`op_batch_segments`, 256 KiB je Paket) war schon in M5 vermessen: 64 KiB brachten dort nichts.
+
 ### M7, 12.12.2026: Tuning (Blockgröße je Fetch, Binden, Speicher)
 
 - **Blockgröße je `op_fetch` wie fbclient** (so viele Zeilen, wie in 1 MiB passen, höchstens 1.000, mindestens 10; vorher fest 400): Windows B3 cursor 1.838 statt 3.174 ms (×0,37 statt ×0,69), B8 2.134 statt 2.893 ms, B8c 2.070 statt 4.302 ms. WSL2 praktisch unverändert (B3 cursor 1.761 statt 1.792 ms): Dort ist die Latenz zum Server klein (TCP-Aufbau 0,24 ms), die Roundtrips waren nie der Engpass.
